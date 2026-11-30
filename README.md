@@ -1,66 +1,56 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Super Gestão
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+[![CI](https://github.com/Matheus-Henrique-Santos/super-management-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Matheus-Henrique-Santos/super-management-app/actions/workflows/ci.yml)
 
-## About Laravel
+SaaS **multi-tenant de compras e estoque** para pequenas empresas. Cada empresa (tenant) cadastra seus fornecedores, produtos e filiais, controla o saldo de estoque por meio de um razão de movimentos imutáveis e repõe mercadorias com pedidos de compra que dão entrada no estoque ao serem recebidos.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+O projeto nasceu como um app de estudo ("Super Gestão") e está sendo reconstruído como produto, feature a feature — veja o [ROADMAP](ROADMAP.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Camada | Escolha |
+| --- | --- |
+| Backend | PHP 8.3+, Laravel 13 |
+| Banco | PostgreSQL 16 (SQLite em memória nos testes locais) |
+| Testes | Pest 4 (feature, unit e testes de arquitetura) |
+| Qualidade | Laravel Pint (estilo) e Larastan nível 6 (análise estática) |
+| CI | GitHub Actions: Pint, Larastan e Pest em PHP 8.3 e 8.4 contra PostgreSQL |
 
-## Learning Laravel
+## Como rodar
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Pré-requisitos: PHP 8.3+, Composer e PostgreSQL.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
+cd super-management-app
+cp .env.example .env          # ajuste DB_* para o seu PostgreSQL
+composer setup                # install + key:generate + migrate
+php artisan db:seed           # conta demo: gestor@example.com / password
+php artisan serve
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 2000 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Qualidade
 
-## Laravel Sponsors
+```bash
+composer test         # Pest
+composer lint:check   # Pint em modo verificação
+composer analyse      # Larastan nível 6
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+## Estado atual
 
-### Premium Partners
+- Site institucional (início, sobre nós, contato) com layout Blade único, rodapé compartilhado e página 404 própria.
+- Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante.
+- Healthcheck em `/up`.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+## Decisões técnicas
 
-## Contributing
+- **Reconstrução sobre o esqueleto do Laravel 13** em vez de atualizar versão a versão a partir do Laravel 10: o app original tinha pouco código de domínio, e o esqueleto novo (`bootstrap/app.php`, sem Kernels) elimina boilerplate.
+- **Migrations consolidadas.** O projeto não tem dados em produção, então as migrations antigas de idas e vindas (fornecedores, produtos, unidades, filiais) foram descartadas. Essas tabelas voltam redesenhadas — com `tenant_id`, valores em centavos e restrições no banco — nas features 4 a 6.
+- **Enum string em vez de inteiro posicional** para o motivo do contato: o valor gravado é legível no banco e não muda se a ordem das opções mudar.
+- **Modo estrito do Eloquent fora de produção** (`Model::shouldBeStrict`): lazy loading e atributos desconhecidos falham cedo no desenvolvimento e nos testes.
+- **Código e banco em inglês, interface em português.** Rotas públicas mantêm os caminhos em português (`/sobre-nos`, `/contato`).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Licença
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT.
