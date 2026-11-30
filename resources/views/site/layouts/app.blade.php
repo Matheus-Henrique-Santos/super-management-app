@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
     <head>
-        <title>Super Gestão @yield('titulo')</title>
         <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>@yield('titulo', 'Compras e estoque') | Super Gestão</title>
         <link rel="stylesheet" href="{{ asset('css/style_basic.css') }}">
     </head>
 

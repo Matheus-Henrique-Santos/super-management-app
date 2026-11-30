@@ -1,6 +1,6 @@
 <div class="topo">
     <div class="logo">
-        <img src="img/logo.png">
+        <a href="{{ route('site.index') }}"><img src="{{ asset('img/logo.png') }}" alt="Super Gestão"></a>
     </div>
 
     <div class="menu">

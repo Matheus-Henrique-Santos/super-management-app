@@ -188,3 +188,22 @@ button:hover {
 .redes-sociais img {
     margin: 0px 15px 0px 15px;
 }
+
+.alerta-sucesso {
+    background-color: #2e7d32;
+    color: #fff;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.erro-campo {
+    color: #c62828;
+    font-size: 13px;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.nao-encontrado {
+    text-align: center;
+    padding: 60px 20px;
+}
