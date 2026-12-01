@@ -8,6 +8,18 @@
             <li><a href="{{ route('site.index') }}">Principal</a></li>
             <li><a href="{{ route('site.sobre-nos') }}">Sobre Nós</a></li>
             <li><a href="{{ route('site.contato') }}">Contato</a></li>
+            @auth
+                <li><a href="{{ route('dashboard') }}">Painel</a></li>
+                <li>
+                    <form action="{{ route('logout') }}" method="post" class="form-sair">
+                        @csrf
+                        <button type="submit">Sair</button>
+                    </form>
+                </li>
+            @else
+                <li><a href="{{ route('login') }}">Entrar</a></li>
+                <li><a href="{{ route('register') }}">Criar conta</a></li>
+            @endauth
         </ul>
     </div>
 </div>
