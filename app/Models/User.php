@@ -2,18 +2,25 @@
 
 namespace App\Models;
 
+use App\Tenancy\Exceptions\TenancyViolation;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 
 /**
+ * A person who signs in. Users are not tenant-scoped (login happens before a tenant
+ * is known), but each one belongs to exactly one tenant and can never move to another.
+ *
  * @property int $id
+ * @property int $tenant_id
  * @property string $name
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property-read Tenant $tenant
  */
 class User extends Authenticatable
 {
@@ -23,6 +30,23 @@ class User extends Authenticatable
     protected $fillable = ['name', 'email', 'password'];
 
     protected $hidden = ['password', 'remember_token'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty('tenant_id')) {
+                throw TenancyViolation::tenantChange(User::class);
+            }
+        });
+    }
+
+    /**
+     * @return BelongsTo<Tenant, $this>
+     */
+    public function tenant(): BelongsTo
+    {
+        return $this->belongsTo(Tenant::class);
+    }
 
     /**
      * @return array<string, string>
