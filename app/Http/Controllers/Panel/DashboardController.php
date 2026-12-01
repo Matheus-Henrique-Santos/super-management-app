@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Http\Controllers\Controller;
+use App\Tenancy\CurrentTenant;
+use Illuminate\Contracts\View\View;
+
+class DashboardController extends Controller
+{
+    public function __invoke(CurrentTenant $currentTenant): View
+    {
+        $tenant = $currentTenant->get();
+
+        if ($tenant === null) {
+            abort(403);
+        }
+
+        return view('panel.dashboard', [
+            'tenant' => $tenant,
+            'teamSize' => $tenant->users()->count(),
+        ]);
+    }
+}
