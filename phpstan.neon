@@ -8,4 +8,6 @@ parameters:
         - config
         - database
         - routes
+        # Exercises the tenancy trait until the first domain model uses it.
+        - tests/Fixtures
     tmpDir: storage/framework/phpstan
