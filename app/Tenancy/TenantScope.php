@@ -11,14 +11,13 @@ use Illuminate\Database\Eloquent\Scope;
  *
  * Fails closed: without a tenant in context the query matches nothing, so a
  * forgotten runAs() in a job shows up as "no data" instead of "everyone's data".
+ *
+ * @implements Scope<Model>
  */
 final class TenantScope implements Scope
 {
     /**
-     * @template TModel of Model
-     *
-     * @param  Builder<TModel>  $builder
-     * @param  TModel  $model
+     * @param  Builder<Model>  $builder
      */
     public function apply(Builder $builder, Model $model): void
     {

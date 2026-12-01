@@ -3,7 +3,7 @@
 SaaS multi-tenant de compras e estoque para pequenas empresas. Cada item é entregue com testes e com o CI verde.
 
 - [x] 1. **Modernização** — Laravel 13 + PHP 8.3, PostgreSQL, Pest, Pint, Larastan nível 6, CI no GitHub Actions; site institucional e formulário de contato reescritos (Form Request, enum de motivo, rate limit); código morto e rotas de teste removidos
-- [ ] 2. **Multi-tenancy** — banco único com `tenant_id` + global scope; cadastro de empresa + dono numa transação; login/logout próprios
+- [x] 2. **Multi-tenancy** — banco único com `tenant_id` + global scope; cadastro de empresa + dono numa transação; login/logout próprios
 - [ ] 3. **Papéis e convites** — owner/manager/operator por empresa, convite por link assinado e expirável, Policies
 - [ ] 4. **Fornecedores** — CRUD Livewire, CNPJ validado (dígitos verificadores), único por empresa
 - [ ] 5. **Produtos e unidades** — SKU por empresa, preço em centavos, estoque mínimo/máximo, dimensões, custo por fornecedor

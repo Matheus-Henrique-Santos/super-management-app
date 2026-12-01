@@ -1,0 +1,24 @@
+@extends('site.layouts.app')
+
+@section('titulo', 'Painel')
+
+@section('conteudo')
+<div class="conteudo-pagina">
+    <div class="titulo-pagina">
+        <h1>{{ $tenant->name }}</h1>
+    </div>
+
+    <div class="informacao-pagina">
+        @if (session('status'))
+            <div class="alerta-sucesso" role="status">{{ session('status') }}</div>
+        @endif
+
+        <p>Olá, {{ auth()->user()?->name }}.</p>
+        <p>Equipe: {{ trans_choice('{1} :count pessoa|[2,*] :count pessoas', $teamSize, ['count' => $teamSize]) }}</p>
+        @if ($tenant->cnpj)
+            <p>CNPJ: {{ $tenant->cnpj }}</p>
+        @endif
+        <p>Fornecedores, produtos, filiais e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
+    </div>
+</div>
+@endsection
