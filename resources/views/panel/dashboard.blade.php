@@ -13,7 +13,7 @@
             <div class="alerta-sucesso" role="status">{{ session('status') }}</div>
         @endif
 
-        <p>Olá, {{ auth()->user()?->name }}.</p>
+        <p>Olá, {{ auth()->user()?->name }} ({{ auth()->user()?->role->label() }}).</p>
         <p>Equipe: {{ trans_choice('{1} :count pessoa|[2,*] :count pessoas', $teamSize, ['count' => $teamSize]) }}</p>
         @if ($tenant->cnpj)
             <p>CNPJ: {{ $tenant->cnpj }}</p>

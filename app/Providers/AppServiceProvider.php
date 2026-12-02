@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,6 +33,20 @@ class AppServiceProvider extends ServiceProvider
 
         // The public contact form is an easy spam target: a handful of messages per visitor is plenty.
         RateLimiter::for('contact-form', fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()));
+
+        // Team management: managers can see who is on the team, only owners change it.
+        Gate::define('view-team', fn (User $user): bool => $user->role->canViewTeam());
+        Gate::define('manage-team', fn (User $user): bool => $user->role->canManageTeam());
+
+        Route::pattern('invitation', '[0-9]+');
+        Route::pattern('member', '[0-9]+');
+
+        // Users are not tenant-scoped (login needs them), so team routes bind
+        // `{member}` to the current company explicitly: anyone else is a 404.
+        Route::bind('member', fn (string $value): User => User::query()
+            ->where('tenant_id', $this->app->make(CurrentTenant::class)->id())
+            ->whereKey($value)
+            ->firstOrFail());
 
         // Creating companies is cheap for bots and expensive for us.
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));

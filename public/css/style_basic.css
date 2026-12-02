@@ -246,3 +246,27 @@ button:hover {
 .form-sair button:hover {
     color: #268fd0;
 }
+
+.alerta-erro {
+    background-color: #c62828;
+    color: #fff;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.tabela-equipe {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.tabela-equipe th,
+.tabela-equipe td {
+    border-bottom: 1px solid #ccc;
+    padding: 6px;
+}
+
+.tabela-equipe form {
+    display: inline;
+}

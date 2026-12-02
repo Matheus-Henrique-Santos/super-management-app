@@ -2,6 +2,7 @@
 
 namespace App\Actions\Tenancy;
 
+use App\Enums\TenantRole;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -18,11 +19,15 @@ final class RegisterTenant
         return DB::transaction(function () use ($companyName, $cnpj, $ownerName, $email, $password): User {
             $tenant = Tenant::create(['name' => $companyName, 'cnpj' => $cnpj]);
 
-            return $tenant->users()->create([
+            $owner = $tenant->users()->make([
                 'name' => $ownerName,
                 'email' => $email,
                 'password' => $password,
             ]);
+            $owner->role = TenantRole::Owner;
+            $owner->save();
+
+            return $owner;
         });
     }
 }

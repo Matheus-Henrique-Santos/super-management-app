@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Tenancy\RegisterTenant;
+use App\Enums\TenantRole;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -42,6 +43,7 @@ it('creates the company and its owner, then signs the owner in', function () {
         ->and($tenant->cnpj)->toBeNull()
         ->and($owner->tenant_id)->toBe($tenant->id)
         ->and($owner->email)->toBe('ana@example.com')
+        ->and($owner->role)->toBe(TenantRole::Owner)
         ->and(Hash::check('senha-forte-123', $owner->password))->toBeTrue();
 
     $this->assertAuthenticatedAs($owner);
@@ -69,10 +71,11 @@ it('gives companies with the same name distinct slugs', function () {
 it('ignores a tenant_id smuggled into the sign up form', function () {
     $victim = Tenant::factory()->create();
 
-    $this->post(route('register.store'), registration(['tenant_id' => $victim->id]))
+    $this->post(route('register.store'), registration(['tenant_id' => $victim->id, 'role' => 'operator']))
         ->assertSessionHasNoErrors();
 
     expect(User::sole()->tenant_id)->not->toBe($victim->id)
+        ->and(User::sole()->role)->toBe(TenantRole::Owner)
         ->and($victim->users()->count())->toBe(0);
 });
 

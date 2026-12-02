@@ -43,6 +43,7 @@ composer analyse      # Larastan nível 6
 - Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante.
 - **Multi-tenancy em banco único**: cada empresa é um `Tenant`; registros de negócio carregam `tenant_id` e usam a trait `BelongsToTenant` (escopo global, preenchimento automático, bloqueio de troca de empresa).
 - Cadastro em `/cadastro` cria empresa + dono numa transação (CNPJ opcional, gravado só com dígitos, único). Login em `/entrar` com bloqueio após 5 tentativas por e-mail + IP; logout em `/sair`; painel da empresa em `/painel`.
+- **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -59,6 +60,21 @@ job/comando ── runAs($tenant) ─────┘
 - `tenant_id` nunca é aceito por mass assignment: não está no `$fillable` e o modo estrito do Eloquent transforma a tentativa em erro nos testes.
 - Usuários pertencem a uma empresa mas **não** usam o escopo global: o login precisa achar o usuário pelo e-mail antes de saber a empresa. O e-mail é único na plataforma inteira.
 
+## Papéis e convites
+
+| Papel | Ver equipe | Convidar, mudar papel, remover |
+| --- | --- | --- |
+| Proprietário (`owner`) | sim | sim |
+| Gestor (`manager`) | sim | não (403) |
+| Operador (`operator`) | não (403) | não (403) |
+
+- O papel é o enum `App\Enums\TenantRole`, gravado em `users.role` e fora do `$fillable`: só muda pelas actions da equipe. As permissões ficam em dois Gates (`view-team`, `manage-team`) aplicados nas rotas e nos Form Requests.
+- **Convite** (`App\Actions\Team\InviteMember`): grava um `Invitation` da empresa (com escopo de tenant) e envia por e-mail, em fila, uma URL assinada temporária (`URL::temporarySignedRoute`) que expira junto com o convite. Convidar o mesmo e-mail de novo substitui o convite anterior, e o link antigo para de funcionar.
+- **Aceite** (`App\Actions\Team\AcceptInvitation`): o middleware `signed` barra link adulterado ou vencido (403). Depois, numa transação com `lockForUpdate`, o convite precisa existir, estar pendente e o e-mail ainda estar livre; caso contrário a resposta é 410. Empresa, papel e e-mail vêm do convite gravado — nada disso é lido do formulário.
+- **Sempre há um proprietário** (`App\Actions\Team\OwnerGuard`): rebaixar ou remover o último proprietário é recusado. As linhas dos proprietários são travadas na transação, então dois proprietários rebaixando um ao outro ao mesmo tempo não deixam a empresa órfã.
+- O usuário não usa o escopo global, então as rotas da equipe ligam `{member}` explicitamente aos usuários da empresa atual: um id de outra empresa vira 404, assim como convites de outra empresa (escopo do `Invitation`).
+- A notificação carrega só valores simples (URL, nomes, papel, validade) em vez do model: o worker da fila não tem empresa no contexto e não conseguiria recarregar um model com escopo de tenant.
+
 ## Decisões técnicas
 
 - **Reconstrução sobre o esqueleto do Laravel 13** em vez de atualizar versão a versão a partir do Laravel 10: o app original tinha pouco código de domínio, e o esqueleto novo (`bootstrap/app.php`, sem Kernels) elimina boilerplate.
@@ -66,6 +82,8 @@ job/comando ── runAs($tenant) ─────┘
 - **Enum string em vez de inteiro posicional** para o motivo do contato: o valor gravado é legível no banco e não muda se a ordem das opções mudar.
 - **Modo estrito do Eloquent fora de produção** (`Model::shouldBeStrict`): lazy loading e atributos desconhecidos falham cedo no desenvolvimento e nos testes.
 - **Banco único com `tenant_id`** em vez de um banco/schema por empresa: o público-alvo são muitas empresas pequenas, e uma base só mantém migrations, backups e relatórios simples. O isolamento fica no código (escopo global testado) e, nas próximas features, em índices compostos com `tenant_id`.
+- **Papel na tabela `users`** em vez de uma tabela pivot usuário×empresa: cada pessoa pertence a uma única empresa (e-mail único na plataforma), então a pivot só adicionaria joins. Se um dia a mesma pessoa precisar acessar várias empresas, o papel migra para a pivot `memberships`.
+- **Equipe com controllers e Blade, sem Livewire por enquanto**: a tela é formulário + lista sem interação em tempo real. O Livewire entra com os CRUDs de fornecedores e produtos (busca e paginação reativas).
 - **Código e banco em inglês, interface em português.** Rotas públicas mantêm os caminhos em português (`/sobre-nos`, `/contato`).
 
 ## Licença

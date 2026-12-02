@@ -1,10 +1,14 @@
 <?php
 
+use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Team\InvitationController;
+use App\Http\Controllers\Team\MemberController;
+use App\Http\Controllers\Team\TeamController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('site.index');
@@ -23,10 +27,27 @@ Route::middleware('guest')->group(function () {
 
     Route::get('/entrar', [SessionController::class, 'create'])->name('login');
     Route::post('/entrar', [SessionController::class, 'store'])->name('login.store');
+
+    // Links from invitation e-mails: temporary signed URLs, single use.
+    Route::middleware('signed')->group(function () {
+        Route::get('/convites/{invitation}', [AcceptInvitationController::class, 'show'])->name('invitations.accept');
+        Route::post('/convites/{invitation}', [AcceptInvitationController::class, 'store'])
+            ->middleware('throttle:registration')
+            ->name('invitations.accept.store');
+    });
 });
 
 Route::middleware('auth')->group(function () {
     Route::post('/sair', [SessionController::class, 'destroy'])->name('logout');
 
     Route::get('/painel', DashboardController::class)->name('dashboard');
+
+    Route::get('/equipe', TeamController::class)->middleware('can:view-team')->name('team.index');
+
+    Route::middleware('can:manage-team')->prefix('equipe')->group(function () {
+        Route::post('/convites', [InvitationController::class, 'store'])->name('team.invitations.store');
+        Route::delete('/convites/{invitation}', [InvitationController::class, 'destroy'])->name('team.invitations.destroy');
+        Route::patch('/membros/{member}', [MemberController::class, 'update'])->name('team.members.update');
+        Route::delete('/membros/{member}', [MemberController::class, 'destroy'])->name('team.members.destroy');
+    });
 });

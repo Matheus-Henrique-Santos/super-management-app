@@ -10,6 +10,9 @@
             <li><a href="{{ route('site.contato') }}">Contato</a></li>
             @auth
                 <li><a href="{{ route('dashboard') }}">Painel</a></li>
+                @can('view-team')
+                    <li><a href="{{ route('team.index') }}">Equipe</a></li>
+                @endcan
                 <li>
                     <form action="{{ route('logout') }}" method="post" class="form-sair">
                         @csrf

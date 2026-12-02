@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Tenants and their users. The project has no production data yet, so the
+     * Tenants, their users and pending invitations. The project has no production data yet, so the
      * base schema is edited in place instead of stacking an ALTER migration.
      */
     public function up(): void
@@ -27,6 +27,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('role', 20)->default('operator');
             $table->rememberToken();
             $table->timestamps();
         });
@@ -35,6 +36,20 @@ return new class extends Migration
             $table->string('email')->primary();
             $table->string('token');
             $table->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('invitations', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('invited_by_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('email');
+            $table->string('role', 20);
+            $table->timestamp('expires_at');
+            $table->timestamp('accepted_at')->nullable();
+            $table->timestamps();
+
+            // One pending invitation per address and company; re-inviting replaces it.
+            $table->unique(['tenant_id', 'email']);
         });
 
         Schema::create('sessions', function (Blueprint $table) {
@@ -52,6 +67,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('invitations');
         Schema::dropIfExists('users');
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
