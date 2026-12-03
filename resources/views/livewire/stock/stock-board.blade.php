@@ -1,0 +1,131 @@
+<div>
+    @if ($warehouse === null)
+        <p>Nenhuma filial cadastrada ainda.
+            @can('create', \App\Models\Warehouse::class)
+                <a href="{{ route('warehouses.create') }}">Cadastre a primeira filial</a> para começar a controlar o estoque.
+            @else
+                Peça a um gestor para cadastrar a primeira filial.
+            @endcan
+        </p>
+    @else
+        <div class="barra-filtros">
+            <label for="stock-warehouse">Filial</label>
+            <select id="stock-warehouse" wire:model.live="warehouseId" class="borda-preta">
+                @foreach ($warehouses as $option)
+                    <option value="{{ $option->id }}">{{ $option->label() }}</option>
+                @endforeach
+            </select>
+
+            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Buscar por nome ou SKU" aria-label="Buscar produto" class="borda-preta">
+        </div>
+
+        @if (session('stock-status'))
+            <div class="alerta-sucesso" role="status">{{ session('stock-status') }}</div>
+        @endif
+
+        <h2>Registrar movimentação em {{ $warehouse->code }}</h2>
+
+        <div class="form-autenticacao">
+            <form wire:submit="record" novalidate>
+                <label for="movement-operation">Operação</label>
+                <select id="movement-operation" wire:model.live="form.operation" class="borda-preta">
+                    @foreach ($operations as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('form.operation') <span class="erro-campo">{{ $message }}</span> @enderror
+
+                <label for="movement-product">Produto</label>
+                <select id="movement-product" wire:model="form.productId" class="borda-preta">
+                    <option value="">—</option>
+                    @foreach ($formProducts as $option)
+                        <option value="{{ $option->id }}">{{ $option->sku }} — {{ $option->name }} ({{ $option->unit->value }})</option>
+                    @endforeach
+                </select>
+                @error('form.productId') <span class="erro-campo">{{ $message }}</span> @enderror
+
+                <label for="movement-quantity">{{ $form->operation === 'adjustment' ? 'Quantidade contada' : 'Quantidade' }}</label>
+                <input id="movement-quantity" type="number" min="0" step="1" wire:model="form.quantity" class="borda-preta">
+                @error('form.quantity') <span class="erro-campo">{{ $message }}</span> @enderror
+
+                @if ($form->operation === 'transfer')
+                    <label for="movement-target">Filial de destino</label>
+                    <select id="movement-target" wire:model="form.targetWarehouseId" class="borda-preta">
+                        <option value="">—</option>
+                        @foreach ($warehouses as $option)
+                            @if ($option->id !== $warehouse->id)
+                                <option value="{{ $option->id }}">{{ $option->label() }}</option>
+                            @endif
+                        @endforeach
+                    </select>
+                    @error('form.targetWarehouseId') <span class="erro-campo">{{ $message }}</span> @enderror
+                @endif
+
+                <label for="movement-reason">Motivo{{ $form->operation === 'adjustment' ? '' : ' (opcional)' }}</label>
+                <input id="movement-reason" type="text" wire:model="form.reason" class="borda-preta" maxlength="255" placeholder="Ex.: NF 1234, consumo interno, inventário">
+                @error('form.reason') <span class="erro-campo">{{ $message }}</span> @enderror
+
+                <button type="submit" class="borda-preta" wire:loading.attr="disabled">REGISTRAR</button>
+            </form>
+        </div>
+
+        <h2>Saldo em {{ $warehouse->code }}</h2>
+
+        @if ($products === null || $products->isEmpty())
+            <p>{{ $search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.' }}</p>
+        @else
+            <table class="tabela-equipe">
+                <thead>
+                    <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mín./máx.</th><th>Situação</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($products as $product)
+                        @php($balance = (int) $product->balance)
+                        <tr wire:key="stock-{{ $product->id }}">
+                            <td>{{ $product->sku }}</td>
+                            <td>{{ $product->name }}</td>
+                            <td>{{ $balance }} {{ $product->unit->value }}</td>
+                            <td>{{ $product->min_stock }} / {{ $product->max_stock ?? '—' }}</td>
+                            <td>
+                                @if ($balance < $product->min_stock)
+                                    <strong>Abaixo do mínimo</strong>
+                                @elseif ($product->max_stock !== null && $balance > $product->max_stock)
+                                    Acima do máximo
+                                @else
+                                    OK
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+
+            {{ $products->links() }}
+        @endif
+
+        <h2>Últimas movimentações em {{ $warehouse->code }}</h2>
+
+        @if ($movements->isEmpty())
+            <p>Nenhuma movimentação registrada nesta filial.</p>
+        @else
+            <table class="tabela-equipe">
+                <thead>
+                    <tr><th>Data</th><th>Operação</th><th>Produto</th><th>Quantidade</th><th>Saldo após</th><th>Motivo</th><th>Por</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($movements as $movement)
+                        <tr wire:key="movement-{{ $movement->id }}">
+                            <td>{{ $movement->created_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ $movement->type->label() }}</td>
+                            <td>{{ $movement->product->name }}</td>
+                            <td>{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>
+                            <td>{{ $movement->balance_after }}</td>
+                            <td>{{ $movement->reason ?? '—' }}</td>
+                            <td>{{ $movement->user?->name ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    @endif
+</div>

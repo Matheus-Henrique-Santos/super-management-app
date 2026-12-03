@@ -20,7 +20,8 @@
         @endif
         <p>Fornecedores: {{ $supplierCount }} — <a href="{{ route('suppliers.index') }}">ver cadastro</a>.</p>
         <p>Produtos: {{ $productCount }} — <a href="{{ route('products.index') }}">ver catálogo</a>.</p>
-        <p>Filiais, estoque e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
+        <p>Filiais: {{ $warehouseCount }} — <a href="{{ route('stock.index') }}">ver estoque</a>.</p>
+        <p>Pedidos de compra chegam na próxima versão — veja o roadmap do projeto.</p>
     </div>
 </div>
 @endsection

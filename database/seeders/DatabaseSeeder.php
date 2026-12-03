@@ -5,9 +5,12 @@ namespace Database\Seeders;
 use App\Actions\Catalog\SyncProductSuppliers;
 use App\Enums\ProductUnit;
 use App\Enums\TenantRole;
+use App\Inventory\StockLedger;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Tenant;
+use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Seeder;
@@ -16,7 +19,7 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers and products. Safe to run more than once.
+     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers, products, two warehouses and opening stock. Safe to run more than once.
      */
     public function run(): void
     {
@@ -42,6 +45,7 @@ class DatabaseSeeder extends Seeder
             }
 
             $this->seedProducts();
+            $this->seedStock();
         });
     }
 
@@ -80,5 +84,25 @@ class DatabaseSeeder extends Seeder
 
             app(SyncProductSuppliers::class)->handle($product, $links);
         }
+    }
+
+    private function seedStock(): void
+    {
+        $matriz = Warehouse::query()->firstOrCreate(['code' => 'MATRIZ'], ['name' => 'Matriz', 'city' => 'São Paulo', 'state' => 'SP']);
+        $loja = Warehouse::query()->firstOrCreate(['code' => 'LOJA-CTBA'], ['name' => 'Loja Curitiba', 'city' => 'Curitiba', 'state' => 'PR']);
+
+        // The ledger is append-only: opening balances are recorded once, on the first run.
+        if (StockMovement::query()->exists()) {
+            return;
+        }
+
+        $ledger = app(StockLedger::class);
+        $product = fn (string $sku): Product => Product::query()->where('sku', $sku)->firstOrFail();
+
+        $ledger->receive($product('CX-PAP-4030'), $matriz, 220, 'Saldo inicial');
+        $ledger->receive($product('FITA-48-TR'), $matriz, 15, 'Saldo inicial');
+        $ledger->receive($product('PRF-SEXT-8'), $matriz, 5000, 'Saldo inicial');
+        $ledger->receive($product('QJ-MUS-KG'), $loja, 12, 'Saldo inicial');
+        $ledger->transfer($product('CX-PAP-4030'), $matriz, $loja, 40, 'Abastecimento da loja');
     }
 }

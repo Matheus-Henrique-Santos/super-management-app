@@ -46,6 +46,7 @@ composer analyse      # Larastan nível 6
 - **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
 - **Fornecedores** em `/fornecedores`: lista Livewire com busca por nome, nome fantasia ou CNPJ (com ou sem pontuação), paginação e lixeira; cadastro e edição com CNPJ validado, inclusive no formato alfanumérico; operador só consulta.
 - **Produtos** em `/produtos`: SKU único por empresa, preço em centavos, unidade, estoque mínimo/máximo, dimensões e peso; custo, prazo de entrega e código no fornecedor para cada fornecedor que vende o item; busca por nome ou SKU, lixeira; operador só consulta.
+- **Filiais e estoque**: filiais em `/filiais` (código único por empresa, quantidade de itens e unidades em estoque); em `/estoque`, saldo de cada produto na filial com alerta abaixo do mínimo, últimas movimentações e registro de entrada, saída, transferência entre filiais e ajuste de inventário (este só para proprietário e gestor).
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -95,10 +96,19 @@ job/comando ── runAs($tenant) ─────┘
 - **Dinheiro em centavos inteiros.** O schema antigo usava `float` em `preco_venda`. Agora preço e custo são `bigint` em centavos, lidos pelo value object imutável `App\Support\Money`, que aceita o que as pessoas digitam (`12,5`, `1.234,56`, `19.90` colado de outro sistema), nunca é negativo e formata em `R$ 1.234,56`. A regra `ValidMoney` dá a mensagem amigável no formulário.
 - **SKU** normalizado (maiúsculas, espaços viram hífen), restrito a letras, números, `.`, `-` e `_`, e único por empresa com índice `unique (tenant_id, sku)` — produtos na lixeira continuam ocupando o SKU, e a validação orienta a restaurá-los.
 - **Estoque mínimo ≤ máximo** (máximo opcional) é validado no formulário, conferido no evento `saving` do model e garantido por `CHECK` no PostgreSQL, junto com preço e custo não negativos — nenhum caminho de código (seeder, tinker, import) consegue gravar um produto incoerente.
-- **Quantidades inteiras na unidade do produto** (`un`, `kg`, `g`, `cx`, `m`, `l`): quem vende a granel escolhe a unidade menor. Isso mantém o razão de estoque da próxima feature em aritmética exata.
+- **Quantidades inteiras na unidade do produto** (`un`, `kg`, `g`, `cx`, `m`, `l`): quem vende a granel escolhe a unidade menor. Isso mantém o razão de estoque em aritmética exata.
 - **Dimensões em colunas** (`length_mm`, `width_mm`, `height_mm`, `weight_g`) no próprio produto; a antiga tabela 1:1 `produto_detalhes` foi descartada.
 - **Custo por fornecedor** na pivot `product_supplier` (custo em centavos, prazo de entrega em dias, código do item no fornecedor), lida como `$product->suppliers` → `$supplier->terms`. A pivot não tem `tenant_id`, então a action `SyncProductSuppliers` é o portão: todo fornecedor precisa ser visível pelo escopo do tenant **e** pertencer à empresa do produto, senão lança `SupplierUnavailable` sem gravar nada. O formulário valida antes (`exists` restrito à empresa e a fornecedores ativos, sem repetidos). Vínculos com fornecedores na lixeira são preservados ao editar, então restaurar o fornecedor traz os custos de volta.
 - Produto e vínculos são gravados numa única transação; SKU duplicado em cadastros simultâneos cai no índice e volta como erro do campo.
+
+## Filiais e razão de estoque
+
+- **O razão é a fonte da verdade.** Cada mudança de estoque é uma linha em `stock_movements` (tipo, quantidade com sinal, saldo resultante, motivo, usuário). `stock_levels` guarda o saldo atual por produto × filial só como cache de leitura, sempre atualizado na mesma transação do movimento — o saldo é igual à soma dos movimentos, e há teste para isso.
+- **`App\Inventory\StockLedger` é o único ponto de escrita**: `receive`, `issue`, `adjust` (recebe a quantidade contada e grava só a diferença) e `transfer`. Cada operação cria a linha de saldo se faltar (`INSERT ... ON CONFLICT DO NOTHING`, então primeiros movimentos simultâneos não colidem), trava com `SELECT ... FOR UPDATE` e só então lê o saldo — duas saídas concorrentes fazem fila em vez de ler o mesmo saldo antigo.
+- **Sem estoque negativo**: a checagem acontece com a linha travada e lança `InsufficientStock` (a tela mostra o saldo disponível); um `CHECK (quantity >= 0)` no PostgreSQL é a última barreira.
+- **Transferência tudo-ou-nada**: as duas pernas (saída e entrada, ligadas por `transfer_id`) são gravadas na mesma transação, e as duas linhas de saldo são travadas sempre na ordem do id da filial, o que evita deadlock entre transferências em sentidos opostos.
+- **Movimentos imutáveis**: o model recusa `update`/`delete` (`ImmutableStockMovement`) e um trigger no PostgreSQL bloqueia `UPDATE`/`DELETE` até por SQL direto. Erro se corrige com um ajuste, que fica no histórico.
+- **Permissões**: todos os papéis registram entrada, saída e transferência (é o trabalho do operador); ajuste de inventário reescreve o saldo e exige o gate `adjust-stock` (proprietário ou gestor). Filiais nunca são excluídas, porque o histórico aponta para elas.
 
 ## Decisões técnicas
 

@@ -38,10 +38,14 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-team', fn (User $user): bool => $user->role->canViewTeam());
         Gate::define('manage-team', fn (User $user): bool => $user->role->canManageTeam());
 
+        // Receipts, issues and transfers are open to every role; correcting a balance is not.
+        Gate::define('adjust-stock', fn (User $user): bool => $user->role->canAdjustStock());
+
         Route::pattern('invitation', '[0-9]+');
         Route::pattern('member', '[0-9]+');
         Route::pattern('supplier', '[0-9]+');
         Route::pattern('product', '[0-9]+');
+        Route::pattern('warehouse', '[0-9]+');
 
         // Users are not tenant-scoped (login needs them), so team routes bind
         // `{member}` to the current company explicitly: anyone else is a 404.

@@ -3,6 +3,8 @@
 use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Inventory\StockController;
+use App\Http\Controllers\Inventory\WarehouseController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Purchasing\ProductController;
 use App\Http\Controllers\Purchasing\SupplierController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\Team\MemberController;
 use App\Http\Controllers\Team\TeamController;
 use App\Models\Product;
 use App\Models\Supplier;
+use App\Models\Warehouse;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('site.index');
@@ -66,4 +69,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/novo', [ProductController::class, 'create'])->can('create', Product::class)->name('create');
         Route::get('/{product}/editar', [ProductController::class, 'edit'])->can('update', 'product')->name('edit');
     });
+
+    Route::prefix('filiais')->name('warehouses.')->group(function () {
+        Route::get('/', [WarehouseController::class, 'index'])->can('viewAny', Warehouse::class)->name('index');
+        Route::get('/nova', [WarehouseController::class, 'create'])->can('create', Warehouse::class)->name('create');
+        Route::get('/{warehouse}/editar', [WarehouseController::class, 'edit'])->can('update', 'warehouse')->name('edit');
+    });
+
+    Route::get('/estoque', StockController::class)->can('viewAny', Warehouse::class)->name('stock.index');
 });
