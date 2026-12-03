@@ -10,7 +10,7 @@ O projeto nasceu como um app de estudo ("Super Gestão") e está sendo reconstru
 
 | Camada | Escolha |
 | --- | --- |
-| Backend | PHP 8.3+, Laravel 13 |
+| Backend | PHP 8.3+, Laravel 13, Livewire |
 | Banco | PostgreSQL 16 (SQLite em memória nos testes locais) |
 | Testes | Pest 4 (feature, unit e testes de arquitetura) |
 | Qualidade | Laravel Pint (estilo) e Larastan nível 6 (análise estática) |
@@ -25,7 +25,7 @@ git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
 cd super-management-app
 cp .env.example .env          # ajuste DB_* para o seu PostgreSQL
 composer setup                # install + key:generate + migrate
-php artisan db:seed           # empresa demo + dono: gestor@example.com / password
+php artisan db:seed           # empresa demo, dono gestor@example.com / password e 3 fornecedores
 php artisan serve
 ```
 
@@ -44,6 +44,7 @@ composer analyse      # Larastan nível 6
 - **Multi-tenancy em banco único**: cada empresa é um `Tenant`; registros de negócio carregam `tenant_id` e usam a trait `BelongsToTenant` (escopo global, preenchimento automático, bloqueio de troca de empresa).
 - Cadastro em `/cadastro` cria empresa + dono numa transação (CNPJ opcional, gravado só com dígitos, único). Login em `/entrar` com bloqueio após 5 tentativas por e-mail + IP; logout em `/sair`; painel da empresa em `/painel`.
 - **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
+- **Fornecedores** em `/fornecedores`: lista Livewire com busca por nome, nome fantasia ou CNPJ (com ou sem pontuação), paginação e lixeira; cadastro e edição com CNPJ validado, inclusive no formato alfanumérico; operador só consulta.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -75,6 +76,19 @@ job/comando ── runAs($tenant) ─────┘
 - O usuário não usa o escopo global, então as rotas da equipe ligam `{member}` explicitamente aos usuários da empresa atual: um id de outra empresa vira 404, assim como convites de outra empresa (escopo do `Invitation`).
 - A notificação carrega só valores simples (URL, nomes, papel, validade) em vez do model: o worker da fila não tem empresa no contexto e não conseguiria recarregar um model com escopo de tenant.
 
+## Fornecedores e CNPJ
+
+| Papel | Consultar | Cadastrar, editar, excluir, restaurar |
+| --- | --- | --- |
+| Proprietário e gestor | sim | sim |
+| Operador | sim | não (403) |
+
+- **`App\Support\Cnpj`** é um value object imutável: normaliza o que foi digitado (remove `. / -` e espaços, maiúsculas), confere os dígitos verificadores e formata (`11.222.333/0001-81`). Já aceita o **CNPJ alfanumérico** que a Receita Federal emite desde julho de 2026 (IN RFB 2.229/2024): os 12 primeiros caracteres podem ser letras, cada caractere vale `ASCII − 48` no cálculo e os dois verificadores continuam numéricos — com isso o mesmo algoritmo serve aos dois formatos. Sequências repetidas (`00.000.000/0000-00`) são recusadas.
+- O cast `AsCnpj` grava sempre os 14 caracteres normalizados e devolve o value object; um CNPJ inválido lança exceção antes de chegar ao banco. A regra `ValidCnpj` dá a mensagem amigável no formulário.
+- **Único por empresa**: índice `unique (tenant_id, cnpj)` no banco — duas empresas podem cadastrar o mesmo fornecedor. A validação procura duplicados com o escopo do tenant, incluindo a lixeira, e orienta a restaurar o registro excluído; se dois cadastros simultâneos passarem pela validação, o índice decide e o erro volta para o campo.
+- **Soft delete** com restauração pela lixeira: fornecedores vão ser referenciados por produtos e pedidos de compra, então nunca somem fisicamente.
+- Telas com **Livewire** (`SupplierTable` e `SupplierEditor` com Form Object `SupplierForm`). As rotas autorizam a página pela `SupplierPolicy`, e cada ação Livewire autoriza de novo, porque é uma requisição separada que não passa pelo middleware da rota. Ids de outra empresa somem no escopo do tenant e viram 404.
+
 ## Decisões técnicas
 
 - **Reconstrução sobre o esqueleto do Laravel 13** em vez de atualizar versão a versão a partir do Laravel 10: o app original tinha pouco código de domínio, e o esqueleto novo (`bootstrap/app.php`, sem Kernels) elimina boilerplate.
@@ -83,7 +97,7 @@ job/comando ── runAs($tenant) ─────┘
 - **Modo estrito do Eloquent fora de produção** (`Model::shouldBeStrict`): lazy loading e atributos desconhecidos falham cedo no desenvolvimento e nos testes.
 - **Banco único com `tenant_id`** em vez de um banco/schema por empresa: o público-alvo são muitas empresas pequenas, e uma base só mantém migrations, backups e relatórios simples. O isolamento fica no código (escopo global testado) e, nas próximas features, em índices compostos com `tenant_id`.
 - **Papel na tabela `users`** em vez de uma tabela pivot usuário×empresa: cada pessoa pertence a uma única empresa (e-mail único na plataforma), então a pivot só adicionaria joins. Se um dia a mesma pessoa precisar acessar várias empresas, o papel migra para a pivot `memberships`.
-- **Equipe com controllers e Blade, sem Livewire por enquanto**: a tela é formulário + lista sem interação em tempo real. O Livewire entra com os CRUDs de fornecedores e produtos (busca e paginação reativas).
+- **Equipe com controllers e Blade; Livewire nos cadastros**: a tela de equipe é formulário + lista sem interação em tempo real. Fornecedores (e, depois, produtos) usam Livewire pela busca e paginação reativas; as páginas continuam sendo views Blade comuns que embutem os componentes, o que mantém layout e autorização de rota iguais ao resto do app.
 - **Código e banco em inglês, interface em português.** Rotas públicas mantêm os caminhos em português (`/sobre-nos`, `/contato`).
 
 ## Licença

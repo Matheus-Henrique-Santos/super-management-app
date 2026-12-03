@@ -270,3 +270,35 @@ button:hover {
 .tabela-equipe form {
     display: inline;
 }
+
+.barra-filtros {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.barra-filtros input[type="search"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+.botao {
+    background-color: #268fd0;
+    color: #fff;
+    padding: 6px 12px;
+    text-decoration: none;
+}
+
+.form-autenticacao label {
+    display: block;
+    color: #333;
+    margin-top: 4px;
+}
+
+.form-autenticacao select {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 8px;
+}

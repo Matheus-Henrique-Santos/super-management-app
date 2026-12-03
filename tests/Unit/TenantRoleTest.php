@@ -11,6 +11,14 @@ it('lets only owners manage the team', function (TenantRole $role, bool $view, b
     'operator' => [TenantRole::Operator, false, false],
 ]);
 
+it('lets owners and managers run purchasing', function (TenantRole $role, bool $expected) {
+    expect($role->canManagePurchasing())->toBe($expected);
+})->with([
+    'owner' => [TenantRole::Owner, true],
+    'manager' => [TenantRole::Manager, true],
+    'operator' => [TenantRole::Operator, false],
+]);
+
 it('exposes labelled options for forms', function () {
     expect(TenantRole::options())->toBe([
         'owner' => 'Proprietário',

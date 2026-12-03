@@ -18,7 +18,8 @@
         @if ($tenant->cnpj)
             <p>CNPJ: {{ $tenant->cnpj }}</p>
         @endif
-        <p>Fornecedores, produtos, filiais e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
+        <p>Fornecedores: {{ $supplierCount }} — <a href="{{ route('suppliers.index') }}">ver cadastro</a>.</p>
+        <p>Produtos, filiais e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
     </div>
 </div>
 @endsection

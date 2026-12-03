@@ -36,6 +36,12 @@ enum TenantRole: string
         return $this === self::Owner;
     }
 
+    /** Registers suppliers and products and places purchase orders. */
+    public function canManagePurchasing(): bool
+    {
+        return $this !== self::Operator;
+    }
+
     /**
      * @return array<string, string>
      */
