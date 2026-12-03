@@ -14,6 +14,7 @@
                 <li><a href="{{ route('products.index') }}">Produtos</a></li>
                 <li><a href="{{ route('purchase-orders.index') }}">Compras</a></li>
                 <li><a href="{{ route('stock.index') }}">Estoque</a></li>
+                <li><a href="{{ route('replenishment.index') }}">Reposição</a></li>
                 <li><a href="{{ route('warehouses.index') }}">Filiais</a></li>
                 @can('view-team')
                     <li><a href="{{ route('team.index') }}">Equipe</a></li>
