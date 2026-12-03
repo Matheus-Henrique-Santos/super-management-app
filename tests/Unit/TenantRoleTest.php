@@ -19,6 +19,14 @@ it('lets owners and managers run purchasing', function (TenantRole $role, bool $
     'operator' => [TenantRole::Operator, false],
 ]);
 
+it('lets every role move stock but only owners and managers adjust it', function (TenantRole $role, bool $expected) {
+    expect($role->canAdjustStock())->toBe($expected);
+})->with([
+    'owner' => [TenantRole::Owner, true],
+    'manager' => [TenantRole::Manager, true],
+    'operator' => [TenantRole::Operator, false],
+]);
+
 it('exposes labelled options for forms', function () {
     expect(TenantRole::options())->toBe([
         'owner' => 'Proprietário',

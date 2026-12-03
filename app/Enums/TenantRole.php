@@ -43,6 +43,15 @@ enum TenantRole: string
     }
 
     /**
+     * Corrects balances after a physical count. Receipts, issues and transfers are
+     * everyday work open to every role; rewriting a balance is not.
+     */
+    public function canAdjustStock(): bool
+    {
+        return $this !== self::Operator;
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function options(): array
