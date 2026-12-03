@@ -48,6 +48,7 @@ composer analyse      # Larastan nível 6
 - **Produtos** em `/produtos`: SKU único por empresa, preço em centavos, unidade, estoque mínimo/máximo, dimensões e peso; custo, prazo de entrega e código no fornecedor para cada fornecedor que vende o item; busca por nome ou SKU, lixeira; operador só consulta.
 - **Filiais e estoque**: filiais em `/filiais` (código único por empresa, quantidade de itens e unidades em estoque); em `/estoque`, saldo de cada produto na filial com alerta abaixo do mínimo, últimas movimentações e registro de entrada, saída, transferência entre filiais e ajuste de inventário (este só para proprietário e gestor).
 - **Pedidos de compra** em `/compras`: rascunho com fornecedor, filial de entrega e itens (custo copiado do cadastro do fornecedor quando deixado em branco); envio e cancelamento por proprietário ou gestor; recebimento total ou parcial por qualquer papel, que dá entrada no estoque da filial; lista filtrada pelos pedidos que aguardam entrega e contador no painel.
+- **Reposição** em `/reposicao`: produtos abaixo do mínimo por filial, já descontado o que está a caminho, agrupados por filial e fornecedor de menor custo, com botão para gerar o pedido rascunho (proprietário e gestor); alerta diário por e-mail aos gestores com o comando agendado `stock:reorder-suggestions`.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -121,6 +122,14 @@ job/comando ── runAs($tenant) ─────┘
 - **Nunca acima do pedido**: com o pedido travado, cada linha é comparada com o pendente (`OverReceipt`); qualquer erro desfaz a entrega inteira. As entradas passam pelo `StockLedger` (motivo "Recebimento do pedido PC-…"), em ordem de produto para não haver espera cruzada de locks, e cada item do recebimento aponta para o movimento de estoque que gerou.
 - **Cancelar não apaga o que chegou**: o razão é imutável; o saldo recebido permanece e uma devolução seria um novo movimento.
 - **Permissões**: proprietário e gestor criam, enviam e cancelam; o operador consulta e registra recebimentos (é quem confere a mercadoria na porta). As regras de status ficam no domínio; a Policy só responde "quem".
+
+## Reposição
+
+- **Cálculo** (`App\Purchasing\Replenishment\ReorderPlanner`): uma única consulta cruza produtos × filiais da empresa, soma o saldo (`stock_levels`, zero quando não há linha) e o pendente de pedidos abertos **para a mesma filial** (rascunho, enviado e recebido parcialmente; cancelados e recebidos não contam). Se a soma fica abaixo do mínimo, sugere repor até o máximo — ou até o mínimo quando o produto não tem máximo. Produtos na lixeira ou com mínimo zero ficam de fora.
+- **Fornecedor sugerido**: o de menor custo cadastrado em `product_supplier`, ignorando fornecedores na lixeira; empate vai para o menor prazo de entrega. Produto sem fornecedor continua aparecendo (a falta não some), mas não vira pedido.
+- **Pedido rascunho sem duplicar** (`DraftReorderPurchaseOrder`): recalcula as sugestões daquela filial e fornecedor com a linha da empresa travada — o mesmo lock da numeração de pedidos — e cria o rascunho pelos custos do cadastro. Como rascunhos contam como "a caminho", dois cliques simultâneos geram um pedido só; o segundo recebe `NothingToReorder` e a tela avisa.
+- **Alerta diário**: `stock:reorder-suggestions` roda às 07:00 (America/Sao_Paulo) com `withoutOverlapping()` e `onOneServer()`; para cada empresa com algo a repor, envia aos proprietários e gestores um e-mail em fila com até 10 itens e o link da tela. Empresas sem faltas não recebem nada. Aceita `--tenant=slug` e `--dry-run`.
+- O tenant é passado explicitamente ao planner (não vem do usuário logado), porque o comando roda sem sessão; as consultas filtram `tenant_id` em todas as tabelas envolvidas.
 
 ## Decisões técnicas
 

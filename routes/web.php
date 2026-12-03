@@ -8,6 +8,7 @@ use App\Http\Controllers\Inventory\WarehouseController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Purchasing\ProductController;
 use App\Http\Controllers\Purchasing\PurchaseOrderController;
+use App\Http\Controllers\Purchasing\ReplenishmentController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
@@ -83,6 +84,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/novo', [PurchaseOrderController::class, 'create'])->can('create', PurchaseOrder::class)->name('create');
         Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])->can('view', 'purchaseOrder')->name('show');
     });
+
+    Route::get('/reposicao', ReplenishmentController::class)->can('viewAny', PurchaseOrder::class)->name('replenishment.index');
 
     Route::get('/estoque', StockController::class)->can('viewAny', Warehouse::class)->name('stock.index');
 });

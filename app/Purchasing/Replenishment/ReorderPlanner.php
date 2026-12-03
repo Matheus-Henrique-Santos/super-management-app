@@ -114,7 +114,7 @@ final class ReorderPlanner
     }
 
     /**
-     * @param  list<int>  $productIds
+     * @param  array<int, int>  $productIds
      * @return array<int, array{supplier: Supplier, cost_cents: int, lead_time_days: int}>
      */
     private function cheapestOffers(int $tenantId, array $productIds): array
