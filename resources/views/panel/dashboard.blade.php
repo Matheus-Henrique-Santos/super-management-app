@@ -19,7 +19,8 @@
             <p>CNPJ: {{ $tenant->cnpj }}</p>
         @endif
         <p>Fornecedores: {{ $supplierCount }} — <a href="{{ route('suppliers.index') }}">ver cadastro</a>.</p>
-        <p>Produtos, filiais e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
+        <p>Produtos: {{ $productCount }} — <a href="{{ route('products.index') }}">ver catálogo</a>.</p>
+        <p>Filiais, estoque e pedidos de compra chegam nas próximas versões — veja o roadmap do projeto.</p>
     </div>
 </div>
 @endsection

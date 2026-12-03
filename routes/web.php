@@ -4,12 +4,14 @@ use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Purchasing\ProductController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Team\InvitationController;
 use App\Http\Controllers\Team\MemberController;
 use App\Http\Controllers\Team\TeamController;
+use App\Models\Product;
 use App\Models\Supplier;
 use Illuminate\Support\Facades\Route;
 
@@ -57,5 +59,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [SupplierController::class, 'index'])->can('viewAny', Supplier::class)->name('index');
         Route::get('/novo', [SupplierController::class, 'create'])->can('create', Supplier::class)->name('create');
         Route::get('/{supplier}/editar', [SupplierController::class, 'edit'])->can('update', 'supplier')->name('edit');
+    });
+
+    Route::prefix('produtos')->name('products.')->group(function () {
+        Route::get('/', [ProductController::class, 'index'])->can('viewAny', Product::class)->name('index');
+        Route::get('/novo', [ProductController::class, 'create'])->can('create', Product::class)->name('create');
+        Route::get('/{product}/editar', [ProductController::class, 'edit'])->can('update', 'product')->name('edit');
     });
 });

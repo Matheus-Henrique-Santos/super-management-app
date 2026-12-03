@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
+ * @property-read ProductSupplier $terms Purchasing terms, present when loaded through Product::suppliers()
  */
 class Supplier extends Model
 {
