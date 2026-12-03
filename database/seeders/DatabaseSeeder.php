@@ -3,23 +3,29 @@
 namespace Database\Seeders;
 
 use App\Actions\Catalog\SyncProductSuppliers;
+use App\Actions\Purchasing\CreatePurchaseOrder;
+use App\Actions\Purchasing\ReceivePurchaseOrder;
+use App\Actions\Purchasing\SubmitPurchaseOrder;
 use App\Enums\ProductUnit;
 use App\Enums\TenantRole;
 use App\Inventory\StockLedger;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers, products, two warehouses and opening stock. Safe to run more than once.
+     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers, products, two warehouses, opening stock and a partially received purchase order. Safe to run more than once.
      */
     public function run(): void
     {
@@ -32,7 +38,7 @@ class DatabaseSeeder extends Seeder
         );
         $owner->forceFill(['role' => TenantRole::Owner, 'email_verified_at' => $owner->email_verified_at ?? now()])->save();
 
-        app(CurrentTenant::class)->runAs($tenant, function (): void {
+        app(CurrentTenant::class)->runAs($tenant, function () use ($owner): void {
             $suppliers = [
                 ['cnpj' => '11222333000181', 'name' => 'Atacadão Paulista de Embalagens Ltda', 'trade_name' => 'Paulista Embalagens', 'city' => 'São Paulo', 'state' => 'SP'],
                 ['cnpj' => '11444777000161', 'name' => 'Distribuidora Mineira de Ferragens S.A.', 'trade_name' => 'Ferragens Minas', 'city' => 'Belo Horizonte', 'state' => 'MG'],
@@ -46,6 +52,7 @@ class DatabaseSeeder extends Seeder
 
             $this->seedProducts();
             $this->seedStock();
+            $this->seedPurchaseOrders($owner);
         });
     }
 
@@ -104,5 +111,30 @@ class DatabaseSeeder extends Seeder
         $ledger->receive($product('PRF-SEXT-8'), $matriz, 5000, 'Saldo inicial');
         $ledger->receive($product('QJ-MUS-KG'), $loja, 12, 'Saldo inicial');
         $ledger->transfer($product('CX-PAP-4030'), $matriz, $loja, 40, 'Abastecimento da loja');
+    }
+
+    /**
+     * One order sent to the packaging supplier, with part of it already delivered.
+     */
+    private function seedPurchaseOrders(User $owner): void
+    {
+        if (PurchaseOrder::query()->exists()) {
+            return;
+        }
+
+        $supplier = Supplier::query()->where('cnpj', '11222333000181')->firstOrFail();
+        $matriz = Warehouse::query()->where('code', 'MATRIZ')->firstOrFail();
+        $product = fn (string $sku): Product => Product::query()->where('sku', $sku)->firstOrFail();
+
+        $order = app(CreatePurchaseOrder::class)->handle($supplier, $matriz, [
+            ['product' => $product('FITA-48-TR'), 'quantity' => 100],
+            ['product' => $product('CX-PAP-4030'), 'quantity' => 80],
+        ], $owner, 'Reposição de embalagens');
+
+        app(SubmitPurchaseOrder::class)->handle($order);
+
+        $fita = $order->items()->where('product_id', $product('FITA-48-TR')->id)->value('id');
+
+        app(ReceivePurchaseOrder::class)->handle($order, [(int) $fita => 60], (string) Str::uuid(), $owner);
     }
 }

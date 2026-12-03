@@ -46,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('supplier', '[0-9]+');
         Route::pattern('product', '[0-9]+');
         Route::pattern('warehouse', '[0-9]+');
+        Route::pattern('purchaseOrder', '[0-9]+');
 
         // Users are not tenant-scoped (login needs them), so team routes bind
         // `{member}` to the current company explicitly: anyone else is a 404.

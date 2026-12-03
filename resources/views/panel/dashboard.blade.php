@@ -21,7 +21,7 @@
         <p>Fornecedores: {{ $supplierCount }} — <a href="{{ route('suppliers.index') }}">ver cadastro</a>.</p>
         <p>Produtos: {{ $productCount }} — <a href="{{ route('products.index') }}">ver catálogo</a>.</p>
         <p>Filiais: {{ $warehouseCount }} — <a href="{{ route('stock.index') }}">ver estoque</a>.</p>
-        <p>Pedidos de compra chegam na próxima versão — veja o roadmap do projeto.</p>
+        <p>Pedidos de compra aguardando entrega: {{ $openOrderCount }} — <a href="{{ route('purchase-orders.index') }}">ver compras</a>.</p>
     </div>
 </div>
 @endsection

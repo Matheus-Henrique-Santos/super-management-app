@@ -25,7 +25,7 @@ git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
 cd super-management-app
 cp .env.example .env          # ajuste DB_* para o seu PostgreSQL
 composer setup                # install + key:generate + migrate
-php artisan db:seed           # empresa demo, dono gestor@example.com / password 3 fornecedores e 4 produtos com custos por fornecedor
+php artisan db:seed           # empresa demo (gestor@example.com / password), fornecedores, produtos, filiais, saldo inicial e um pedido de compra parcialmente recebido
 php artisan serve
 ```
 
@@ -47,6 +47,7 @@ composer analyse      # Larastan nível 6
 - **Fornecedores** em `/fornecedores`: lista Livewire com busca por nome, nome fantasia ou CNPJ (com ou sem pontuação), paginação e lixeira; cadastro e edição com CNPJ validado, inclusive no formato alfanumérico; operador só consulta.
 - **Produtos** em `/produtos`: SKU único por empresa, preço em centavos, unidade, estoque mínimo/máximo, dimensões e peso; custo, prazo de entrega e código no fornecedor para cada fornecedor que vende o item; busca por nome ou SKU, lixeira; operador só consulta.
 - **Filiais e estoque**: filiais em `/filiais` (código único por empresa, quantidade de itens e unidades em estoque); em `/estoque`, saldo de cada produto na filial com alerta abaixo do mínimo, últimas movimentações e registro de entrada, saída, transferência entre filiais e ajuste de inventário (este só para proprietário e gestor).
+- **Pedidos de compra** em `/compras`: rascunho com fornecedor, filial de entrega e itens (custo copiado do cadastro do fornecedor quando deixado em branco); envio e cancelamento por proprietário ou gestor; recebimento total ou parcial por qualquer papel, que dá entrada no estoque da filial; lista filtrada pelos pedidos que aguardam entrega e contador no painel.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -109,6 +110,17 @@ job/comando ── runAs($tenant) ─────┘
 - **Transferência tudo-ou-nada**: as duas pernas (saída e entrada, ligadas por `transfer_id`) são gravadas na mesma transação, e as duas linhas de saldo são travadas sempre na ordem do id da filial, o que evita deadlock entre transferências em sentidos opostos.
 - **Movimentos imutáveis**: o model recusa `update`/`delete` (`ImmutableStockMovement`) e um trigger no PostgreSQL bloqueia `UPDATE`/`DELETE` até por SQL direto. Erro se corrige com um ajuste, que fica no histórico.
 - **Permissões**: todos os papéis registram entrada, saída e transferência (é o trabalho do operador); ajuste de inventário reescreve o saldo e exige o gate `adjust-stock` (proprietário ou gestor). Filiais nunca são excluídas, porque o histórico aponta para elas.
+
+## Pedidos de compra
+
+- **Máquina de estados explícita** (`PurchaseOrderStatus`): rascunho → enviado → recebido parcialmente → recebido, e cancelado a partir de qualquer estado não final. As transições permitidas ficam no enum; `transitionTo()` registra a data de cada passo e o model recusa no `updating` qualquer outra mudança de status, até um `forceFill` direto. Um `CHECK` no PostgreSQL limita os valores possíveis.
+- **Ações pequenas e transacionais** em `App\Actions\Purchasing`: `CreatePurchaseOrder`, `SubmitPurchaseOrder`, `CancelPurchaseOrder` e `ReceivePurchaseOrder`. Todas começam travando a linha do pedido (`SELECT ... FOR UPDATE`), então envio, cancelamento e recebimentos do mesmo pedido acontecem em fila e cada um vê o status gravado pelo anterior.
+- **Numeração por empresa** (`PC-000001`): o próximo número é calculado com a linha do tenant travada, de modo que pedidos simultâneos esperam um pelo outro em vez de colidir no índice único `(tenant_id, number)`.
+- **Custo congelado no pedido**: cada item copia o custo do fornecedor (`product_supplier`) na criação, ou usa o informado; mudar o cadastro depois não reescreve pedidos já feitos. Valores em centavos, total calculado pelos itens.
+- **Recebimento idempotente**: cada entrega gera um `purchase_receipt` com uma chave UUID única por pedido. A tela gera a chave ao abrir o formulário (propriedade `#[Locked]`, o cliente não altera) e só troca depois de um recebimento bem-sucedido — clique duplo ou requisição repetida devolvem o recebimento já gravado sem tocar no estoque.
+- **Nunca acima do pedido**: com o pedido travado, cada linha é comparada com o pendente (`OverReceipt`); qualquer erro desfaz a entrega inteira. As entradas passam pelo `StockLedger` (motivo "Recebimento do pedido PC-…"), em ordem de produto para não haver espera cruzada de locks, e cada item do recebimento aponta para o movimento de estoque que gerou.
+- **Cancelar não apaga o que chegou**: o razão é imutável; o saldo recebido permanece e uma devolução seria um novo movimento.
+- **Permissões**: proprietário e gestor criam, enviam e cancelam; o operador consulta e registra recebimentos (é quem confere a mercadoria na porta). As regras de status ficam no domínio; a Policy só responde "quem".
 
 ## Decisões técnicas
 

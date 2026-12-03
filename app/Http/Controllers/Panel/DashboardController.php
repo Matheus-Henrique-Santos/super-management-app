@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Tenancy\CurrentTenant;
@@ -25,6 +26,7 @@ class DashboardController extends Controller
             'supplierCount' => Supplier::query()->count(),
             'productCount' => Product::query()->count(),
             'warehouseCount' => Warehouse::query()->count(),
+            'openOrderCount' => PurchaseOrder::query()->open()->count(),
         ]);
     }
 }
