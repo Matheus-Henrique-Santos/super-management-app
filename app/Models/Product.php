@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -36,6 +37,7 @@ use InvalidArgumentException;
  * @property Carbon $updated_at
  * @property Carbon|null $deleted_at
  * @property-read Collection<int, Supplier> $suppliers
+ * @property-read Collection<int, StockLevel> $stockLevels
  */
 class Product extends Model
 {
@@ -76,6 +78,16 @@ class Product extends Model
             ->as('terms')
             ->withPivot(['id', 'cost_cents', 'lead_time_days', 'supplier_sku'])
             ->withTimestamps();
+    }
+
+    /**
+     * Balance per warehouse. Read-only here: stock only changes through StockLedger.
+     *
+     * @return HasMany<StockLevel, $this>
+     */
+    public function stockLevels(): HasMany
+    {
+        return $this->hasMany(StockLevel::class);
     }
 
     /**
