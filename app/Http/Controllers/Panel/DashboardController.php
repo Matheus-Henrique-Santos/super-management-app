@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Supplier;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Contracts\View\View;
 
@@ -19,6 +20,7 @@ class DashboardController extends Controller
         return view('panel.dashboard', [
             'tenant' => $tenant,
             'teamSize' => $tenant->users()->count(),
+            'supplierCount' => Supplier::query()->count(),
         ]);
     }
 }

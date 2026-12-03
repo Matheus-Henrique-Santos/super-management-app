@@ -4,11 +4,13 @@ use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Panel\DashboardController;
+use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Team\InvitationController;
 use App\Http\Controllers\Team\MemberController;
 use App\Http\Controllers\Team\TeamController;
+use App\Models\Supplier;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PageController::class, 'home'])->name('site.index');
@@ -49,5 +51,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/convites/{invitation}', [InvitationController::class, 'destroy'])->name('team.invitations.destroy');
         Route::patch('/membros/{member}', [MemberController::class, 'update'])->name('team.members.update');
         Route::delete('/membros/{member}', [MemberController::class, 'destroy'])->name('team.members.destroy');
+    });
+
+    Route::prefix('fornecedores')->name('suppliers.')->group(function () {
+        Route::get('/', [SupplierController::class, 'index'])->can('viewAny', Supplier::class)->name('index');
+        Route::get('/novo', [SupplierController::class, 'create'])->can('create', Supplier::class)->name('create');
+        Route::get('/{supplier}/editar', [SupplierController::class, 'edit'])->can('update', 'supplier')->name('edit');
     });
 });
