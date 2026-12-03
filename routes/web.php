@@ -7,6 +7,7 @@ use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\WarehouseController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Purchasing\ProductController;
+use App\Http\Controllers\Purchasing\PurchaseOrderController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Team\InvitationController;
 use App\Http\Controllers\Team\MemberController;
 use App\Http\Controllers\Team\TeamController;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +76,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [WarehouseController::class, 'index'])->can('viewAny', Warehouse::class)->name('index');
         Route::get('/nova', [WarehouseController::class, 'create'])->can('create', Warehouse::class)->name('create');
         Route::get('/{warehouse}/editar', [WarehouseController::class, 'edit'])->can('update', 'warehouse')->name('edit');
+    });
+
+    Route::prefix('compras')->name('purchase-orders.')->group(function () {
+        Route::get('/', [PurchaseOrderController::class, 'index'])->can('viewAny', PurchaseOrder::class)->name('index');
+        Route::get('/novo', [PurchaseOrderController::class, 'create'])->can('create', PurchaseOrder::class)->name('create');
+        Route::get('/{purchaseOrder}', [PurchaseOrderController::class, 'show'])->can('view', 'purchaseOrder')->name('show');
     });
 
     Route::get('/estoque', StockController::class)->can('viewAny', Warehouse::class)->name('stock.index');

@@ -12,6 +12,7 @@
                 <li><a href="{{ route('dashboard') }}">Painel</a></li>
                 <li><a href="{{ route('suppliers.index') }}">Fornecedores</a></li>
                 <li><a href="{{ route('products.index') }}">Produtos</a></li>
+                <li><a href="{{ route('purchase-orders.index') }}">Compras</a></li>
                 <li><a href="{{ route('stock.index') }}">Estoque</a></li>
                 <li><a href="{{ route('warehouses.index') }}">Filiais</a></li>
                 @can('view-team')

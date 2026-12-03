@@ -8,7 +8,7 @@ SaaS multi-tenant de compras e estoque para pequenas empresas. Cada item é entr
 - [x] 4. **Fornecedores** — CRUD Livewire, CNPJ validado (dígitos verificadores, formato numérico e alfanumérico), único por empresa
 - [x] 5. **Produtos e unidades** — SKU por empresa, preço em centavos, estoque mínimo/máximo, dimensões, custo e prazo por fornecedor
 - [x] 6. **Filiais e razão de estoque** — movimentos imutáveis (entrada/saída/ajuste/transferência), saldo com lock, sem estoque negativo
-- [ ] 7. **Pedidos de compra** — máquina de estados, recebimento parcial idempotente gerando movimentos de estoque
+- [x] 7. **Pedidos de compra** — máquina de estados, recebimento parcial idempotente gerando movimentos de estoque
 - [ ] 8. **Reposição** — sugestões abaixo do mínimo, comando agendado, alerta aos gestores, pedido rascunho
 - [ ] 9. **Importação CSV** — produtos importados em fila (`Bus::batch`), erro por linha e relatório
 - [ ] 10. **Auditoria e dashboard** — log de atividades; valor do estoque, itens críticos, pedidos abertos
