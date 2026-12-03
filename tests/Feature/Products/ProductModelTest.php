@@ -132,8 +132,11 @@ it('updates and removes supplier terms on a new sync', function () {
         $this->sync->handle($product, [$kept->id => ['cost' => Money::fromCents(1100), 'lead_time_days' => 4]]);
     });
 
-    expect(DB::table('product_supplier')->get(['supplier_id', 'cost_cents', 'lead_time_days'])->map(fn ($row) => (array) $row)->all())
-        ->toBe([['supplier_id' => $kept->id, 'cost_cents' => 1100, 'lead_time_days' => 4]]);
+    $rows = DB::table('product_supplier')->get(['supplier_id', 'cost_cents', 'lead_time_days'])
+        ->map(fn ($row) => array_map('intval', (array) $row))
+        ->all();
+
+    expect($rows)->toBe([['supplier_id' => $kept->id, 'cost_cents' => 1100, 'lead_time_days' => 4]]);
 });
 
 it('keeps the terms of a trashed supplier so restoring it brings them back', function () {

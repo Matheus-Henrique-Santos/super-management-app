@@ -25,7 +25,7 @@ git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
 cd super-management-app
 cp .env.example .env          # ajuste DB_* para o seu PostgreSQL
 composer setup                # install + key:generate + migrate
-php artisan db:seed           # empresa demo, dono gestor@example.com / password e 3 fornecedores
+php artisan db:seed           # empresa demo, dono gestor@example.com / password 3 fornecedores e 4 produtos com custos por fornecedor
 php artisan serve
 ```
 
@@ -45,6 +45,7 @@ composer analyse      # Larastan nível 6
 - Cadastro em `/cadastro` cria empresa + dono numa transação (CNPJ opcional, gravado só com dígitos, único). Login em `/entrar` com bloqueio após 5 tentativas por e-mail + IP; logout em `/sair`; painel da empresa em `/painel`.
 - **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
 - **Fornecedores** em `/fornecedores`: lista Livewire com busca por nome, nome fantasia ou CNPJ (com ou sem pontuação), paginação e lixeira; cadastro e edição com CNPJ validado, inclusive no formato alfanumérico; operador só consulta.
+- **Produtos** em `/produtos`: SKU único por empresa, preço em centavos, unidade, estoque mínimo/máximo, dimensões e peso; custo, prazo de entrega e código no fornecedor para cada fornecedor que vende o item; busca por nome ou SKU, lixeira; operador só consulta.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -89,6 +90,16 @@ job/comando ── runAs($tenant) ─────┘
 - **Soft delete** com restauração pela lixeira: fornecedores vão ser referenciados por produtos e pedidos de compra, então nunca somem fisicamente.
 - Telas com **Livewire** (`SupplierTable` e `SupplierEditor` com Form Object `SupplierForm`). As rotas autorizam a página pela `SupplierPolicy`, e cada ação Livewire autoriza de novo, porque é uma requisição separada que não passa pelo middleware da rota. Ids de outra empresa somem no escopo do tenant e viram 404.
 
+## Produtos e custos por fornecedor
+
+- **Dinheiro em centavos inteiros.** O schema antigo usava `float` em `preco_venda`. Agora preço e custo são `bigint` em centavos, lidos pelo value object imutável `App\Support\Money`, que aceita o que as pessoas digitam (`12,5`, `1.234,56`, `19.90` colado de outro sistema), nunca é negativo e formata em `R$ 1.234,56`. A regra `ValidMoney` dá a mensagem amigável no formulário.
+- **SKU** normalizado (maiúsculas, espaços viram hífen), restrito a letras, números, `.`, `-` e `_`, e único por empresa com índice `unique (tenant_id, sku)` — produtos na lixeira continuam ocupando o SKU, e a validação orienta a restaurá-los.
+- **Estoque mínimo ≤ máximo** (máximo opcional) é validado no formulário, conferido no evento `saving` do model e garantido por `CHECK` no PostgreSQL, junto com preço e custo não negativos — nenhum caminho de código (seeder, tinker, import) consegue gravar um produto incoerente.
+- **Quantidades inteiras na unidade do produto** (`un`, `kg`, `g`, `cx`, `m`, `l`): quem vende a granel escolhe a unidade menor. Isso mantém o razão de estoque da próxima feature em aritmética exata.
+- **Dimensões em colunas** (`length_mm`, `width_mm`, `height_mm`, `weight_g`) no próprio produto; a antiga tabela 1:1 `produto_detalhes` foi descartada.
+- **Custo por fornecedor** na pivot `product_supplier` (custo em centavos, prazo de entrega em dias, código do item no fornecedor), lida como `$product->suppliers` → `$supplier->terms`. A pivot não tem `tenant_id`, então a action `SyncProductSuppliers` é o portão: todo fornecedor precisa ser visível pelo escopo do tenant **e** pertencer à empresa do produto, senão lança `SupplierUnavailable` sem gravar nada. O formulário valida antes (`exists` restrito à empresa e a fornecedores ativos, sem repetidos). Vínculos com fornecedores na lixeira são preservados ao editar, então restaurar o fornecedor traz os custos de volta.
+- Produto e vínculos são gravados numa única transação; SKU duplicado em cadastros simultâneos cai no índice e volta como erro do campo.
+
 ## Decisões técnicas
 
 - **Reconstrução sobre o esqueleto do Laravel 13** em vez de atualizar versão a versão a partir do Laravel 10: o app original tinha pouco código de domínio, e o esqueleto novo (`bootstrap/app.php`, sem Kernels) elimina boilerplate.
@@ -97,7 +108,7 @@ job/comando ── runAs($tenant) ─────┘
 - **Modo estrito do Eloquent fora de produção** (`Model::shouldBeStrict`): lazy loading e atributos desconhecidos falham cedo no desenvolvimento e nos testes.
 - **Banco único com `tenant_id`** em vez de um banco/schema por empresa: o público-alvo são muitas empresas pequenas, e uma base só mantém migrations, backups e relatórios simples. O isolamento fica no código (escopo global testado) e, nas próximas features, em índices compostos com `tenant_id`.
 - **Papel na tabela `users`** em vez de uma tabela pivot usuário×empresa: cada pessoa pertence a uma única empresa (e-mail único na plataforma), então a pivot só adicionaria joins. Se um dia a mesma pessoa precisar acessar várias empresas, o papel migra para a pivot `memberships`.
-- **Equipe com controllers e Blade; Livewire nos cadastros**: a tela de equipe é formulário + lista sem interação em tempo real. Fornecedores (e, depois, produtos) usam Livewire pela busca e paginação reativas; as páginas continuam sendo views Blade comuns que embutem os componentes, o que mantém layout e autorização de rota iguais ao resto do app.
+- **Equipe com controllers e Blade; Livewire nos cadastros**: a tela de equipe é formulário + lista sem interação em tempo real. Fornecedores e produtos usam Livewire pela busca e paginação reativas; as páginas continuam sendo views Blade comuns que embutem os componentes, o que mantém layout e autorização de rota iguais ao resto do app.
 - **Código e banco em inglês, interface em português.** Rotas públicas mantêm os caminhos em português (`/sobre-nos`, `/contato`).
 
 ## Licença
