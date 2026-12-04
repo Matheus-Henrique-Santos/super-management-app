@@ -70,6 +70,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('produtos')->name('products.')->group(function () {
         Route::get('/', [ProductController::class, 'index'])->can('viewAny', Product::class)->name('index');
         Route::get('/novo', [ProductController::class, 'create'])->can('create', Product::class)->name('create');
+        Route::get('/importar', [ProductController::class, 'import'])->can('import', Product::class)->name('import');
         Route::get('/{product}/editar', [ProductController::class, 'edit'])->can('update', 'product')->name('edit');
     });
 
