@@ -26,7 +26,7 @@ class ProductForm extends Form
 {
     public const MAX_SUPPLIERS = 20;
 
-    public const MAX_QUANTITY = 1_000_000;
+    public const MAX_QUANTITY = Product::MAX_QUANTITY;
 
     public ?Product $product = null;
 

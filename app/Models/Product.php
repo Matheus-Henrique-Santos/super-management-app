@@ -46,6 +46,9 @@ class Product extends Model
 
     public const SKU_PATTERN = '/^[A-Z0-9][A-Z0-9._-]{0,39}$/';
 
+    /** Upper bound for min/max stock, shared by the form and the CSV import. */
+    public const MAX_QUANTITY = 1_000_000;
+
     protected $fillable = [
         'sku', 'name', 'description', 'unit', 'price_cents', 'min_stock', 'max_stock',
         'length_mm', 'width_mm', 'height_mm', 'weight_g',
