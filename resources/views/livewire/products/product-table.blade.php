@@ -8,6 +8,7 @@
 
         @if ($canManage)
             <a href="{{ route('products.create') }}" class="botao">Novo produto</a>
+            <a href="{{ route('products.import') }}" class="botao">Importar CSV</a>
         @endif
     </div>
 

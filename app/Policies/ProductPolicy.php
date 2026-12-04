@@ -23,6 +23,12 @@ class ProductPolicy
         return $user->role->canManagePurchasing();
     }
 
+    /** Bulk create/update from a CSV: same people who maintain the catalog by hand. */
+    public function import(User $user): bool
+    {
+        return $user->role->canManagePurchasing();
+    }
+
     public function update(User $user, Product $product): bool
     {
         return $user->role->canManagePurchasing() && $product->tenant_id === $user->tenant_id;

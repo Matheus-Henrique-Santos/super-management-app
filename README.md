@@ -49,6 +49,7 @@ composer analyse      # Larastan nível 6
 - **Filiais e estoque**: filiais em `/filiais` (código único por empresa, quantidade de itens e unidades em estoque); em `/estoque`, saldo de cada produto na filial com alerta abaixo do mínimo, últimas movimentações e registro de entrada, saída, transferência entre filiais e ajuste de inventário (este só para proprietário e gestor).
 - **Pedidos de compra** em `/compras`: rascunho com fornecedor, filial de entrega e itens (custo copiado do cadastro do fornecedor quando deixado em branco); envio e cancelamento por proprietário ou gestor; recebimento total ou parcial por qualquer papel, que dá entrada no estoque da filial; lista filtrada pelos pedidos que aguardam entrega e contador no painel.
 - **Reposição** em `/reposicao`: produtos abaixo do mínimo por filial, já descontado o que está a caminho, agrupados por filial e fornecedor de menor custo, com botão para gerar o pedido rascunho (proprietário e gestor); alerta diário por e-mail aos gestores com o comando agendado `stock:reorder-suggestions`.
+- **Importação CSV** em `/produtos/importar` (proprietário e gestor): cria ou atualiza produtos pelo SKU em lotes processados na fila, com progresso ao vivo e relatório de erros por linha e coluna.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -130,6 +131,14 @@ job/comando ── runAs($tenant) ─────┘
 - **Pedido rascunho sem duplicar** (`DraftReorderPurchaseOrder`): recalcula as sugestões daquela filial e fornecedor com a linha da empresa travada — o mesmo lock da numeração de pedidos — e cria o rascunho pelos custos do cadastro. Como rascunhos contam como "a caminho", dois cliques simultâneos geram um pedido só; o segundo recebe `NothingToReorder` e a tela avisa.
 - **Alerta diário**: `stock:reorder-suggestions` roda às 07:00 (America/Sao_Paulo) com `withoutOverlapping()` e `onOneServer()`; para cada empresa com algo a repor, envia aos proprietários e gestores um e-mail em fila com até 10 itens e o link da tela. Empresas sem faltas não recebem nada. Aceita `--tenant=slug` e `--dry-run`.
 - O tenant é passado explicitamente ao planner (não vem do usuário logado), porque o comando roda sem sessão; as consultas filtram `tenant_id` em todas as tabelas envolvidas.
+
+## Importação CSV de produtos
+
+- **Arquivo**: até 2 MB e 10.000 linhas, cabeçalho `sku,nome,unidade,preco,estoque_minimo,estoque_maximo` em qualquer ordem. O leitor (`App\Catalog\Import\ProductCsvReader`) detecta vírgula ou ponto e vírgula, remove o BOM e converte Windows-1252 para UTF-8 — o que o Excel em português realmente salva. Coluna faltando, desconhecida ou repetida recusa o arquivo na hora, antes de criar a importação.
+- **Fila**: `StartProductImport` grava a importação e despacha um `Bus::batch` de jobs `ImportProductRows` com 100 linhas cada. Jobs não têm usuário logado, então cada um age explicitamente pela empresa da importação (`CurrentTenant::runAs`); o callback `finally` do lote marca a importação como concluída ou com falha.
+- **Uma transação por bloco**: produtos, linhas de erro e contadores do bloco são gravados juntos, com a importação travada. Se o job cair e for repetido, nada é contado duas vezes.
+- **Erro por linha, não por arquivo**: cada linha é validada com as mesmas regras do formulário (`ProductRowValidator`) e cada problema vira um registro em `product_import_errors` com linha, coluna e mensagem; as demais linhas seguem.
+- **Upsert pelo SKU da empresa**: SKU normalizado (`cx 40` = `CX-40`); existentes recebem só as colunas do arquivo (descrição, dimensões e fornecedores ficam como estão); um SKU igual em outra empresa nunca é tocado. SKU repetido no próprio arquivo vale na primeira ocorrência e é reportado nas seguintes — assim dois blocos nunca escrevem o mesmo produto. Produto na lixeira não é recriado: a linha pede para restaurá-lo.
 
 ## Decisões técnicas
 

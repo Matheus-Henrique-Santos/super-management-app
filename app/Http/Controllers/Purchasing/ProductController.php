@@ -22,6 +22,11 @@ class ProductController extends Controller
         return view('products.create');
     }
 
+    public function import(): View
+    {
+        return view('products.import');
+    }
+
     public function edit(Product $product): View
     {
         return view('products.edit', ['product' => $product]);
