@@ -22,6 +22,9 @@ it('creates the development login in the local environment, once', function () {
     expect($user->role)->toBe(TenantRole::Owner)
         ->and($user->tenant->slug)->toBe('empresa-demo');
 
+    // Back to "testing" so the CSRF check is skipped as in every other feature test.
+    app()['env'] = 'testing';
+
     $this->post(route('login.store'), ['login' => 'Matheus', 'password' => '123'])
         ->assertRedirect(route('dashboard'));
 
