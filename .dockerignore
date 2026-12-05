@@ -14,3 +14,4 @@ storage/framework/phpstan
 bootstrap/cache/*.php
 .phpunit.cache
 docker-compose.override.yml
+e2e

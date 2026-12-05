@@ -70,6 +70,13 @@ composer lint:check   # Pint em modo verificação
 composer analyse      # Larastan nível 6
 ```
 
+Testes de ponta a ponta (Playwright) rodam contra a stack Docker já de pé: login `Matheus`, cadastro de fornecedor, filial e produto, pedido de compra do rascunho ao recebimento, saldo no estoque, token pela tela e leitura pela API, e as telas principais no celular. No CI as capturas de tela ficam no artefato `e2e-screenshots`.
+
+```bash
+cd e2e && npm ci && npx playwright install chromium
+npx playwright test          # BASE_URL=http://localhost:8000 por padrão
+```
+
 ## Arquitetura
 
 ```mermaid
