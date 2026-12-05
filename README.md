@@ -20,19 +20,34 @@ O projeto nasceu como um app de estudo ("Super Gestão") e foi reconstruído com
 | Infra | Docker (Apache + PHP 8.4), Compose com fila, agendador, PostgreSQL e Mailpit |
 | CI | GitHub Actions: Pint, Larastan e Pest em PHP 8.3 e 8.4 contra PostgreSQL; smoke test da stack Docker |
 
-## Como rodar
+## Rodar localmente
 
-### Com Docker (recomendado)
+O caminho mais curto é o Docker: um comando sobe o app, a fila, o agendador, o PostgreSQL e o Mailpit, migra o banco e semeia a empresa demo.
+
+**Login de desenvolvimento:** usuário `Matheus`, senha `123` (dono da empresa demo). Também existe `gestor@example.com` / `password`. A tela de login aceita usuário ou e-mail. O usuário `Matheus` só é criado com `APP_ENV=local` (ou `DEV_SEED_USER=true`) e nunca em produção; a regra de senha forte do cadastro continua valendo para todos os outros.
+
+### Windows (PowerShell + Docker Desktop com WSL2)
+
+```powershell
+git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
+cd super-management-app
+powershell -ExecutionPolicy Bypass -File .\dev.ps1
+```
+
+### WSL / Linux / macOS
 
 ```bash
 git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
 cd super-management-app
-docker compose up -d --build --wait
+./dev.sh
 ```
 
-- App em <http://localhost:8000> — empresa demo com `gestor@example.com` / `password`.
+Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando, criam o `.env` a partir do `.env.example`, sobem a stack, esperam o healthcheck e mostram a URL e o login. No WSL, clone o projeto dentro do sistema de arquivos do Linux (ex.: `~/projetos`), não em `/mnt/c`, para o Docker não ficar lento.
+
+- App em <http://localhost:8000>.
 - E-mails (convites, alertas de reposição) no Mailpit: <http://localhost:8025>.
-- Token para a API: `docker compose exec app php artisan api:token gestor@example.com --ability=catalog:read --ability=stock:read`.
+- Token para a API: `docker compose exec app php artisan api:token matheus@supergestao.test --ability=catalog:read --ability=stock:read`.
+- Parar: `docker compose down` (apagar o banco: `docker compose down -v`).
 
 Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local.
 
@@ -41,11 +56,9 @@ Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migr
 Pré-requisitos: PHP 8.3+, Composer e PostgreSQL.
 
 ```bash
-git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
-cd super-management-app
 cp .env.example .env          # ajuste DB_* para o seu PostgreSQL
 composer setup                # install + key:generate + migrate
-php artisan db:seed           # empresa demo (gestor@example.com / password), fornecedores, produtos, filiais, saldo inicial e um pedido de compra parcialmente recebido
+php artisan db:seed           # empresa demo, login Matheus / 123 (APP_ENV=local), fornecedores, produtos, filiais, saldo inicial e um pedido parcialmente recebido
 php artisan serve
 ```
 

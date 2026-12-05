@@ -13,10 +13,12 @@
             <form action="{{ route('login.store') }}" method="post" novalidate>
                 @csrf
 
-                <input name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" class="borda-preta" autocomplete="email" autofocus>
-                @error('email') <span class="erro-campo">{{ $message }}</span> @enderror
+                <label for="login" class="sr-only">E-mail ou usuário</label>
+                <input id="login" name="login" type="text" placeholder="E-mail ou usuário" value="{{ old('login') }}" class="borda-preta" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+                @error('login') <span class="erro-campo">{{ $message }}</span> @enderror
 
-                <input name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="current-password">
+                <label for="password" class="sr-only">Senha</label>
+                <input id="password" name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="current-password">
                 @error('password') <span class="erro-campo">{{ $message }}</span> @enderror
 
                 <label class="lembrar">

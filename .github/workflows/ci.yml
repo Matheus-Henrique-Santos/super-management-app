@@ -110,7 +110,7 @@ jobs:
       - name: Web app answers
         run: |
           curl -fsS http://localhost:8000/up > /dev/null
-          curl -fsS http://localhost:8000/entrar | grep -q 'name="email"'
+          curl -fsS http://localhost:8000/entrar | grep -q 'name="login"'
 
       - name: API answers with a token and refuses without one
         run: |
