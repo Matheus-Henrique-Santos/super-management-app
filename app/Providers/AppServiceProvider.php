@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Api\TenantTokens;
 use App\Models\User;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-team', fn (User $user): bool => $user->role->canViewTeam());
         Gate::define('manage-team', fn (User $user): bool => $user->role->canManageTeam());
 
+        // API tokens act for the whole company: same people who manage the team.
+        Gate::define('manage-api-tokens', fn (User $user): bool => $user->role->canManageTeam());
+
         // The activity log shows every member's changes: owners only.
         Gate::define('view-audit-log', fn (User $user): bool => $user->role->canViewAuditLog());
 
@@ -50,11 +55,17 @@ class AppServiceProvider extends ServiceProvider
         Route::pattern('product', '[0-9]+');
         Route::pattern('warehouse', '[0-9]+');
         Route::pattern('purchaseOrder', '[0-9]+');
+        Route::pattern('apiToken', '[0-9]+');
 
         // Users are not tenant-scoped (login needs them), so team routes bind
         // `{member}` to the current company explicitly: anyone else is a 404.
         Route::bind('member', fn (string $value): User => User::query()
             ->where('tenant_id', $this->app->make(CurrentTenant::class)->id())
+            ->whereKey($value)
+            ->firstOrFail());
+
+        // Tokens are not tenant-scoped either: bind only those issued inside the company.
+        Route::bind('apiToken', fn (string $value): PersonalAccessToken => TenantTokens::query($this->app->make(CurrentTenant::class)->id())
             ->whereKey($value)
             ->firstOrFail());
 

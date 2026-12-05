@@ -375,3 +375,30 @@ button:hover {
 .tabela-auditoria td {
     vertical-align: top;
 }
+
+.acoes-pagina {
+    margin: 0 0 16px;
+    text-align: right;
+}
+
+.token-gerado {
+    background-color: #fff8e1;
+    border: 1px solid #f9a825;
+    padding: 10px;
+    margin-bottom: 16px;
+}
+
+.token-gerado code {
+    display: block;
+    margin-top: 6px;
+    padding: 8px;
+    background-color: #fff;
+    border: 1px dashed #999;
+    word-break: break-all;
+    user-select: all;
+}
+
+.lista-permissoes {
+    margin: 0;
+    padding-left: 18px;
+}
