@@ -22,7 +22,8 @@ final class SupplierCostAvailable implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (is_string($value) && trim($value) !== '') {
+        // A typed amount (form) or integer cents (API) means the cost was given.
+        if (is_int($value) || (is_string($value) && trim($value) !== '')) {
             return;
         }
 

@@ -69,6 +69,15 @@ class AppServiceProvider extends ServiceProvider
             ->whereKey($value)
             ->firstOrFail());
 
+        // API: per token, so one noisy integration cannot starve the others of the same company.
+        RateLimiter::for('api', function (Request $request): Limit {
+            $token = $request->user()?->currentAccessToken();
+
+            return Limit::perMinute(60)->by(
+                $token instanceof PersonalAccessToken ? 'token:'.$token->getKey() : 'ip:'.$request->ip(),
+            );
+        });
+
         // Creating companies is cheap for bots and expensive for us.
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));
     }

@@ -52,6 +52,7 @@ composer analyse      # Larastan nível 6
 - **Importação CSV** em `/produtos/importar` (proprietário e gestor): cria ou atualiza produtos pelo SKU em lotes processados na fila, com progresso ao vivo e relatório de erros por linha e coluna.
 - **Painel** em `/painel`: valor do estoque (saldo × menor custo de fornecedor ativo, com aviso dos itens sem custo), itens abaixo do mínimo por filial e zerados, pedidos aguardando entrega com valor a receber e atrasados; para o proprietário, as últimas atividades.
 - **Auditoria** em `/auditoria` (só proprietário): quem criou, alterou, excluiu ou restaurou fornecedores, produtos, pedidos, filiais e membros, com os campos antes e depois; filtros por pessoa, tipo de registro e período.
+- **API REST v1** em `/api/v1` ([OpenAPI](docs/openapi.json)): tokens criados e revogados pelo proprietário em `/equipe/tokens`, cada um com permissões explícitas; catálogo, filiais, saldos por filial e pedidos de compra (consulta e criação de rascunho), sempre restritos à empresa do token.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -149,6 +150,29 @@ job/comando ── runAs($tenant) ─────┘
 - **Snapshots em vez de chaves estrangeiras**: o log guarda id e nome de quem fez e o rótulo do registro (`CX-40 — Caixa`, `PC-000042`). Remover um membro ou renomear um produto não reescreve nem quebra o histórico — e um `ON DELETE SET NULL` esbarraria no próprio trigger.
 - **A empresa vem do registro**, não da sessão: cadastro, jobs de importação e comandos agendados também ficam registrados, como "Sistema".
 - **Painel em três consultas agregadas** (`App\Panel\DashboardMetrics`), filtradas por `tenant_id`: valor do estoque, faltas e pedidos abertos. Um teste confere que o número de consultas não cresce com o catálogo.
+
+## API REST v1
+
+Para integrações (ERP, planilhas, scripts). Contrato em [`docs/openapi.json`](docs/openapi.json) (OpenAPI 3.1) — um teste compara rotas, métodos e permissões com o documento, então ele não fica para trás.
+
+| Método e rota | Permissão do token |
+| --- | --- |
+| `GET /api/v1/products`, `GET /api/v1/products/{id}` (com custos por fornecedor) | `catalog:read` |
+| `GET /api/v1/suppliers`, `GET /api/v1/suppliers/{id}` | `catalog:read` |
+| `GET /api/v1/warehouses`, `GET /api/v1/stock-levels` (filtros `warehouse_id`, `product_id`, `below_minimum`) | `stock:read` |
+| `GET /api/v1/purchase-orders` (filtro `status`), `GET /api/v1/purchase-orders/{id}` | `purchasing:read` |
+| `POST /api/v1/purchase-orders` — cria **rascunho** | `purchasing:write` |
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/v1/stock-levels?below_minimum=1"
+```
+
+- **Tokens Sanctum com permissões explícitas**, nunca o curinga `*`; validade opcional (30, 90 ou 365 dias). O segredo aparece uma única vez e o banco guarda só o SHA-256; o prefixo `sg_` permite que scanners de segredo reconheçam um token vazado.
+- **Duas camadas de autorização**: a permissão do token e o papel de quem o emitiu (as mesmas Policies das telas). Tokens morrem quando o dono é rebaixado ou removido.
+- **Isolamento igual ao das telas**: o usuário do token alimenta o `CurrentTenant`, então o escopo global vale na API sem código extra — registro de outra empresa responde 404, e fornecedor, filial ou produto de outra empresa num pedido respondem 422.
+- **Só token, nunca sessão**: `sanctum.guard` vazio, então um navegador logado não chama a API.
+- **Respostas previsíveis**: sempre JSON (inclusive 401/403/404/429 sem cabeçalho `Accept`), valores em centavos (`{"cents": 390, "formatted": "R$ 3,90"}`), paginação de 25 (máx. 100) e limite de 60 requisições por minuto por token.
+- **Rascunho, não envio**: a API cria o pedido como rascunho; mandá-lo ao fornecedor continua sendo decisão de uma pessoa, no sistema.
 
 ## Decisões técnicas
 
