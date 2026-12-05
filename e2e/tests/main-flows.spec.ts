@@ -1,0 +1,155 @@
+import { expect, test } from '@playwright/test';
+import { cnpj, selectByText, shot, signIn } from './helpers';
+
+// One company, one story: register a supplier, a warehouse and a product, buy it,
+// receive it, see it in stock and read it back through the API. Unique codes per run
+// so the suite can be repeated against the same database.
+const run = String(Date.now()).slice(-6);
+const supplier = { name: `Fornecedor E2E ${run} Ltda`, tradeName: `E2E Suprimentos ${run}`, cnpj: cnpj(`7${run}1`) };
+const warehouse = { code: `E2E${run}`, name: `Depósito E2E ${run}` };
+const product = { sku: `E2E-${run}`, name: `Caixa organizadora E2E ${run}` };
+
+test.describe.configure({ mode: 'serial' });
+
+test('public pages and login errors', async ({ page }) => {
+    await page.goto('/');
+    await shot(page, '01-home');
+
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail ou usuário').fill('Matheus');
+    await page.getByLabel('Senha').fill('senha-errada');
+    await page.getByRole('button', { name: 'ENTRAR' }).click();
+    await expect(page.getByText('Usuário, e-mail ou senha incorretos.')).toBeVisible();
+    await shot(page, '02-login-erro');
+});
+
+test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
+    await signIn(page);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Empresa Demo');
+    await shot(page, '03-painel');
+
+    // Supplier: invalid CNPJ first (error state), then a valid one.
+    await page.goto('/fornecedores/novo');
+    await page.getByLabel('Razão social').fill(supplier.name);
+    await page.getByLabel('Nome fantasia').fill(supplier.tradeName);
+    await page.getByLabel('CNPJ').fill('11.111.111/1111-11');
+    await page.getByLabel('UF').selectOption('SP');
+    await page.getByRole('button', { name: 'SALVAR' }).click();
+    await expect(page.locator('.erro-campo').first()).toBeVisible();
+    await shot(page, '04-fornecedor-erro');
+
+    await page.getByLabel('CNPJ').fill(supplier.cnpj);
+    await page.getByLabel('Cidade').fill('Campinas');
+    await page.getByRole('button', { name: 'SALVAR' }).click();
+    await expect(page).toHaveURL(/\/fornecedores$/);
+    await expect(page.getByText(supplier.tradeName)).toBeVisible();
+    await shot(page, '05-fornecedores');
+
+    await page.goto('/filiais/nova');
+    await page.getByLabel('Código').fill(warehouse.code);
+    await page.getByLabel('Nome').fill(warehouse.name);
+    await page.getByLabel('Cidade').fill('Campinas');
+    await page.getByLabel('UF').selectOption('SP');
+    await page.getByRole('button', { name: 'SALVAR' }).click();
+    await expect(page).toHaveURL(/\/filiais$/);
+    await expect(page.getByText(warehouse.name)).toBeVisible();
+    await shot(page, '06-filiais');
+
+    await page.goto('/produtos/novo');
+    await page.getByLabel('SKU').fill(product.sku);
+    await page.getByLabel('Nome', { exact: true }).fill(product.name);
+    await page.getByLabel('Preço de venda (R$)').fill('39,90');
+    await page.getByLabel('Estoque mínimo').fill('5');
+    await page.getByRole('button', { name: 'Adicionar fornecedor' }).click();
+    await selectByText(page.locator('#link-supplier-0'), supplier.tradeName);
+    await page.locator('#link-cost-0').fill('12,50');
+    await page.locator('#link-lead-0').fill('4');
+    await shot(page, '07-produto-form');
+    await page.getByRole('button', { name: 'SALVAR' }).click();
+    await expect(page).toHaveURL(/\/produtos$/);
+    await expect(page.getByText(product.sku)).toBeVisible();
+    await shot(page, '08-produtos');
+
+    // Purchase order: draft → sent → received.
+    await page.goto('/compras/novo');
+    await selectByText(page.locator('#order-supplier'), supplier.tradeName);
+    await selectByText(page.locator('#order-warehouse'), warehouse.code);
+    await selectByText(page.locator('#line-product-0'), product.sku);
+    await page.locator('#line-quantity-0').fill('10');
+    await page.locator('#line-cost-0').fill('12,50');
+    await shot(page, '09-pedido-form');
+    await page.getByRole('button', { name: 'CRIAR RASCUNHO' }).click();
+    await expect(page).toHaveURL(/\/compras\/\d+$/);
+    await expect(page.locator('.alerta-sucesso')).toContainText('criado como rascunho');
+
+    await page.getByRole('button', { name: 'Enviar ao fornecedor' }).click();
+    const receiving = page.getByLabel(`Quantidade recebida de ${product.name}`);
+    await expect(receiving).toBeVisible();
+    await receiving.fill('10');
+    await page.getByRole('button', { name: 'REGISTRAR RECEBIMENTO' }).click();
+    await expect(page.locator('.alerta-sucesso')).toContainText('Recebimento registrado');
+    await expect(page.getByText('Completo')).toBeVisible();
+    await shot(page, '10-pedido-recebido');
+
+    await page.goto('/estoque');
+    const row = page.getByRole('row').filter({ hasText: product.sku });
+    await expect(row.first()).toBeVisible();
+    await expect(row.first()).toContainText('10');
+    await shot(page, '11-estoque');
+
+    for (const [path, name] of [
+        ['/compras', '12-pedidos'],
+        ['/reposicao', '13-reposicao'],
+        ['/auditoria', '14-auditoria'],
+        ['/equipe', '15-equipe'],
+        ['/painel', '16-painel-apos-fluxo'],
+    ] as const) {
+        const response = await page.goto(path);
+        expect(response?.status(), path).toBe(200);
+        await shot(page, name);
+    }
+});
+
+test('API with a token created on the tokens page', async ({ page, request }) => {
+    await signIn(page);
+    await page.goto('/equipe/tokens');
+    await page.getByPlaceholder('Nome (ex.: ERP da matriz)').fill(`e2e-${run}`);
+    await page.locator('input[name="abilities[]"][value="catalog:read"]').check();
+    await page.getByRole('button', { name: 'CRIAR TOKEN' }).click();
+    const token = (await page.locator('.token-gerado code').innerText()).trim();
+    expect(token.length).toBeGreaterThan(20);
+    await shot(page, '17-token-criado');
+
+    const anonymous = await request.get('/api/v1/products', { headers: { Accept: 'application/json' } });
+    expect(anonymous.status()).toBe(401);
+
+    const response = await request.get('/api/v1/products?per_page=100', {
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    });
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.data.map((item: { sku: string }) => item.sku)).toContain(product.sku);
+
+    // catalog:read only: stock needs another ability.
+    const stock = await request.get('/api/v1/stock-levels', {
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    });
+    expect(stock.status()).toBe(403);
+});
+
+test('phone layout of the main screens', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page);
+    await shot(page, '20-mobile-painel');
+
+    for (const [path, name] of [
+        ['/produtos', '21-mobile-produtos'],
+        ['/compras/novo', '22-mobile-pedido-form'],
+        ['/estoque', '23-mobile-estoque'],
+    ] as const) {
+        await page.goto(path);
+        await shot(page, name);
+    }
+
+    await page.getByRole('button', { name: /sair/i }).first().click().catch(() => undefined);
+});

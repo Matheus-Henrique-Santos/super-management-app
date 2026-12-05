@@ -54,6 +54,8 @@ class DatabaseSeeder extends Seeder
             $this->seedStock();
             $this->seedPurchaseOrders($owner);
         });
+
+        $this->call(DevUserSeeder::class);
     }
 
     private function seedProducts(): void

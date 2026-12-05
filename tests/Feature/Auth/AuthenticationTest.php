@@ -3,6 +3,7 @@
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 beforeEach(function () {
     $this->user = User::factory()->create(['email' => 'ana@example.com']);
@@ -13,7 +14,7 @@ it('renders the login page', function () {
 });
 
 it('signs in with valid credentials', function () {
-    $this->post(route('login.store'), ['email' => ' Ana@Example.com ', 'password' => 'password'])
+    $this->post(route('login.store'), ['login' => ' Ana@Example.com ', 'password' => 'password'])
         ->assertRedirect(route('dashboard'))
         ->assertSessionHasNoErrors();
 
@@ -22,23 +23,47 @@ it('signs in with valid credentials', function () {
 
 it('rejects a wrong password with a generic message', function () {
     $this->from(route('login'))
-        ->post(route('login.store'), ['email' => 'ana@example.com', 'password' => 'errada'])
+        ->post(route('login.store'), ['login' => 'ana@example.com', 'password' => 'errada'])
         ->assertRedirect(route('login'))
-        ->assertSessionHasErrors(['email' => 'E-mail ou senha incorretos.']);
+        ->assertSessionHasErrors(['login' => 'Usuário, e-mail ou senha incorretos.']);
 
     $this->assertGuest();
 });
 
 it('locks the e-mail out after too many failed attempts', function () {
     foreach (range(1, LoginRequest::MAX_ATTEMPTS) as $attempt) {
-        $this->post(route('login.store'), ['email' => 'ana@example.com', 'password' => 'errada']);
+        $this->post(route('login.store'), ['login' => 'ana@example.com', 'password' => 'errada']);
     }
 
-    $this->post(route('login.store'), ['email' => 'ana@example.com', 'password' => 'password'])
-        ->assertSessionHasErrors('email');
+    $this->post(route('login.store'), ['login' => 'ana@example.com', 'password' => 'password'])
+        ->assertSessionHasErrors('login');
 
     $this->assertGuest();
-    expect(session('errors')->first('email'))->toContain('Muitas tentativas');
+    expect(session('errors')->first('login'))->toContain('Muitas tentativas');
+});
+
+it('signs in with the user name, without regard to case', function () {
+    $this->user->forceFill(['username' => 'AnaSouza'])->save();
+
+    $this->post(route('login.store'), ['login' => ' anasouza ', 'password' => 'password'])
+        ->assertRedirect(route('dashboard'));
+
+    $this->assertAuthenticatedAs($this->user);
+});
+
+it('rejects an unknown user name with the same generic message', function () {
+    $this->from(route('login'))
+        ->post(route('login.store'), ['login' => 'ninguem', 'password' => 'password'])
+        ->assertSessionHasErrors(['login' => 'Usuário, e-mail ou senha incorretos.']);
+
+    $this->assertGuest();
+});
+
+it('does not let two users share a user name in different case', function () {
+    $this->user->forceFill(['username' => 'AnaSouza'])->save();
+
+    expect(fn () => User::factory()->create()->forceFill(['username' => 'anasouza'])->save())
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('signs out and invalidates the session', function () {
