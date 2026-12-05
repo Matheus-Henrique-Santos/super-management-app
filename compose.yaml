@@ -1,0 +1,90 @@
+# Local environment in one command:  docker compose up -d --build --wait
+#   app        http://localhost:8000   (demo: gestor@example.com / password)
+#   mailpit    http://localhost:8025   (e-mails sent by the app)
+#
+# The APP_KEY below is for this local stack only. Set APP_KEY in your shell
+# (php artisan key:generate --show) for anything else.
+
+x-app: &app
+  build: .
+  image: super-gestao:local
+  restart: unless-stopped
+  environment: &app-env
+    APP_NAME: Super Gestão
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_URL: http://localhost:8000
+    APP_KEY: ${APP_KEY:-base64:c3VwZXItZ2VzdGFvLWxvY2FsLW9ubHktZG8tbm90LXU=}
+    APP_LOCALE: pt_BR
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    DB_DATABASE: super_gestao
+    DB_USERNAME: super_gestao
+    DB_PASSWORD: super_gestao
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: smtp
+    MAIL_HOST: mailpit
+    MAIL_PORT: 1025
+    MAIL_FROM_ADDRESS: nao-responda@supergestao.test
+
+services:
+  app:
+    <<: *app
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: app
+      DEMO_SEED: ${DEMO_SEED:-true}
+    ports:
+      - "8000:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  queue:
+    <<: *app
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: queue
+    depends_on:
+      app:
+        condition: service_healthy
+
+  scheduler:
+    <<: *app
+    environment:
+      <<: *app-env
+      CONTAINER_ROLE: scheduler
+    depends_on:
+      app:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: super_gestao
+      POSTGRES_USER: super_gestao
+      POSTGRES_PASSWORD: super_gestao
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U super_gestao -d super_gestao"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+
+volumes:
+  postgres-data:
