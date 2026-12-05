@@ -88,7 +88,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await receiving.fill('10');
     await page.getByRole('button', { name: 'REGISTRAR RECEBIMENTO' }).click();
     await expect(page.locator('.alerta-sucesso')).toContainText('Recebimento registrado');
-    await expect(page.getByText('Completo').first()).toBeVisible();
+    await expect(page.locator('p strong').first()).toHaveText('Recebido');
     await shot(page, '10-pedido-recebido');
 
     await page.goto('/estoque');
