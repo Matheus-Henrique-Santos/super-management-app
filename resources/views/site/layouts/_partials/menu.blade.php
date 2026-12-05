@@ -19,6 +19,9 @@
                 @can('view-team')
                     <li><a href="{{ route('team.index') }}">Equipe</a></li>
                 @endcan
+                @can('view-audit-log')
+                    <li><a href="{{ route('audit.index') }}">Auditoria</a></li>
+                @endcan
                 <li>
                     <form action="{{ route('logout') }}" method="post" class="form-sair">
                         @csrf

@@ -51,6 +51,12 @@ enum TenantRole: string
         return $this !== self::Operator;
     }
 
+    /** Reads the company's activity log: who changed what, and when. */
+    public function canViewAuditLog(): bool
+    {
+        return $this === self::Owner;
+    }
+
     /**
      * @return array<string, string>
      */

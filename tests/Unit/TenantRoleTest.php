@@ -27,6 +27,14 @@ it('lets every role move stock but only owners and managers adjust it', function
     'operator' => [TenantRole::Operator, false],
 ]);
 
+it('shows the activity log to owners only', function (TenantRole $role, bool $expected) {
+    expect($role->canViewAuditLog())->toBe($expected);
+})->with([
+    'owner' => [TenantRole::Owner, true],
+    'manager' => [TenantRole::Manager, false],
+    'operator' => [TenantRole::Operator, false],
+]);
+
 it('exposes labelled options for forms', function () {
     expect(TenantRole::options())->toBe([
         'owner' => 'Proprietário',
