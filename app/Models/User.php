@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\TenantRole;
 use App\Tenancy\Exceptions\TenancyViolation;
 use Database\Factories\UserFactory;
@@ -28,7 +29,7 @@ use Illuminate\Support\Carbon;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use Auditable, HasFactory, Notifiable;
 
     protected $fillable = ['name', 'email', 'password'];
 
@@ -41,6 +42,14 @@ class User extends Authenticatable
                 throw TenancyViolation::tenantChange(User::class);
             }
         });
+    }
+
+    /**
+     * How the record is named in the activity log.
+     */
+    public function auditLabel(): string
+    {
+        return "{$this->name} <{$this->email}>";
     }
 
     /**

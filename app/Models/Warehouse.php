@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\BrazilianState;
 use App\Tenancy\BelongsToTenant;
 use Database\Factories\WarehouseFactory;
@@ -29,7 +30,7 @@ use InvalidArgumentException;
 class Warehouse extends Model
 {
     /** @use HasFactory<WarehouseFactory> */
-    use BelongsToTenant, HasFactory;
+    use Auditable, BelongsToTenant, HasFactory;
 
     public const CODE_PATTERN = '/^[A-Z0-9][A-Z0-9-]{0,11}$/';
 
@@ -46,6 +47,14 @@ class Warehouse extends Model
     public function label(): string
     {
         return "{$this->code} — {$this->name}";
+    }
+
+    /**
+     * How the record is named in the activity log.
+     */
+    public function auditLabel(): string
+    {
+        return $this->label();
     }
 
     /**

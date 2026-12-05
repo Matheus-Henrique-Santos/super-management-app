@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\ProductUnit;
 use App\Support\Money;
 use App\Tenancy\BelongsToTenant;
@@ -42,7 +43,7 @@ use InvalidArgumentException;
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
-    use BelongsToTenant, HasFactory, SoftDeletes;
+    use Auditable, BelongsToTenant, HasFactory, SoftDeletes;
 
     public const SKU_PATTERN = '/^[A-Z0-9][A-Z0-9._-]{0,39}$/';
 
@@ -64,6 +65,14 @@ class Product extends Model
     public static function normalizeSku(string $sku): string
     {
         return (string) preg_replace('/\s+/', '-', mb_strtoupper(trim($sku)));
+    }
+
+    /**
+     * How the record is named in the activity log.
+     */
+    public function auditLabel(): string
+    {
+        return "{$this->sku} — {$this->name}";
     }
 
     public function price(): Money

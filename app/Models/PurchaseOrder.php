@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Enums\PurchaseOrderStatus;
 use App\Purchasing\Exceptions\InvalidPurchaseOrderTransition;
 use App\Support\Money;
@@ -45,7 +46,7 @@ use Illuminate\Support\Carbon;
 class PurchaseOrder extends Model
 {
     /** @use HasFactory<PurchaseOrderFactory> */
-    use BelongsToTenant, HasFactory;
+    use Auditable, BelongsToTenant, HasFactory;
 
     /** Number, status and dates are set by the purchasing actions, never from input. */
     protected $fillable = ['supplier_id', 'warehouse_id', 'expected_on', 'notes'];
@@ -58,6 +59,14 @@ class PurchaseOrder extends Model
     public function code(): string
     {
         return 'PC-'.str_pad((string) $this->number, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * How the record is named in the activity log.
+     */
+    public function auditLabel(): string
+    {
+        return $this->code();
     }
 
     /**
