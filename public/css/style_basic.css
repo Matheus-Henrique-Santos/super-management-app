@@ -415,3 +415,55 @@ button:hover {
     white-space: nowrap;
     border: 0;
 }
+
+/* Phones: the fixed-position header used to cover the page title, and wide tables
+   pushed the whole page sideways. */
+@media (max-width: 760px) {
+    .topo {
+        position: static;
+        padding: 12px 0;
+        overflow: hidden;
+    }
+
+    .logo {
+        float: none;
+        display: block;
+        margin: 0 auto 8px;
+    }
+
+    .menu {
+        float: none;
+        margin: 0 12px;
+    }
+
+    .menu ul {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .menu li {
+        float: none;
+        display: block;
+    }
+
+    .menu a,
+    .menu button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 12px;
+    }
+
+    .titulo-pagina {
+        padding: 24px 16px;
+    }
+
+    .tabela-equipe,
+    .tabela-auditoria {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
