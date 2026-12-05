@@ -42,7 +42,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await page.getByLabel('Cidade').fill('Campinas');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/fornecedores$/);
-    await expect(page.getByText(supplier.tradeName)).toBeVisible();
+    await expect(page.getByText(supplier.tradeName).first()).toBeVisible();
     await shot(page, '05-fornecedores');
 
     await page.goto('/filiais/nova');
@@ -52,7 +52,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await page.getByLabel('UF').selectOption('SP');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/filiais$/);
-    await expect(page.getByText(warehouse.name)).toBeVisible();
+    await expect(page.getByText(warehouse.name).first()).toBeVisible();
     await shot(page, '06-filiais');
 
     await page.goto('/produtos/novo');
@@ -67,7 +67,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await shot(page, '07-produto-form');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/produtos$/);
-    await expect(page.getByText(product.sku)).toBeVisible();
+    await expect(page.getByText(product.sku).first()).toBeVisible();
     await shot(page, '08-produtos');
 
     // Purchase order: draft → sent → received.
@@ -88,7 +88,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await receiving.fill('10');
     await page.getByRole('button', { name: 'REGISTRAR RECEBIMENTO' }).click();
     await expect(page.locator('.alerta-sucesso')).toContainText('Recebimento registrado');
-    await expect(page.getByText('Completo')).toBeVisible();
+    await expect(page.locator('p strong').first()).toHaveText('Recebido');
     await shot(page, '10-pedido-recebido');
 
     await page.goto('/estoque');

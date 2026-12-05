@@ -156,6 +156,16 @@ jobs:
         working-directory: e2e
         run: npx playwright test
 
+      - name: Print review screenshots into the log (base64 tar)
+        if: always()
+        working-directory: e2e
+        run: |
+          if [ -d screenshots/review ]; then
+            echo "----- BEGIN E2E SCREENSHOTS -----"
+            tar -czf - -C screenshots review | base64 -w 76
+            echo "----- END E2E SCREENSHOTS -----"
+          fi
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
