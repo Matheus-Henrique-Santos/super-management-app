@@ -11,11 +11,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * A person who signs in. Users are not tenant-scoped (login happens before a tenant
  * is known), but each one belongs to exactly one tenant and can never move to another.
  * `role` is kept out of $fillable: it only changes through the team actions.
+ *
+ * API tokens belong to the owner who issued them and die with that role: removing
+ * the member or demoting them from owner revokes every token they issued.
  *
  * @property int $id
  * @property int $tenant_id
@@ -29,7 +33,7 @@ use Illuminate\Support\Carbon;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use Auditable, HasFactory, Notifiable;
+    use Auditable, HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = ['name', 'email', 'password'];
 
@@ -41,6 +45,16 @@ class User extends Authenticatable
             if ($user->isDirty('tenant_id')) {
                 throw TenancyViolation::tenantChange(User::class);
             }
+        });
+
+        static::updated(function (User $user): void {
+            if ($user->wasChanged('role') && $user->role !== TenantRole::Owner) {
+                $user->tokens()->delete();
+            }
+        });
+
+        static::deleting(function (User $user): void {
+            $user->tokens()->delete();
         });
     }
 

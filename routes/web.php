@@ -13,6 +13,7 @@ use App\Http\Controllers\Purchasing\ReplenishmentController;
 use App\Http\Controllers\Purchasing\SupplierController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\PageController;
+use App\Http\Controllers\Team\ApiTokenController;
 use App\Http\Controllers\Team\InvitationController;
 use App\Http\Controllers\Team\MemberController;
 use App\Http\Controllers\Team\TeamController;
@@ -60,6 +61,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/convites/{invitation}', [InvitationController::class, 'destroy'])->name('team.invitations.destroy');
         Route::patch('/membros/{member}', [MemberController::class, 'update'])->name('team.members.update');
         Route::delete('/membros/{member}', [MemberController::class, 'destroy'])->name('team.members.destroy');
+    });
+
+    Route::middleware('can:manage-api-tokens')->prefix('equipe/tokens')->name('team.tokens.')->group(function () {
+        Route::get('/', [ApiTokenController::class, 'index'])->name('index');
+        Route::post('/', [ApiTokenController::class, 'store'])->name('store');
+        Route::delete('/{apiToken}', [ApiTokenController::class, 'destroy'])->name('destroy');
     });
 
     Route::prefix('fornecedores')->name('suppliers.')->group(function () {

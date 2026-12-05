@@ -9,6 +9,10 @@
     </div>
 
     <div class="informacao-pagina">
+        @can('manage-api-tokens')
+            <p class="acoes-pagina"><a href="{{ route('team.tokens.index') }}" class="botao">Tokens de API</a></p>
+        @endcan
+
         @if (session('status'))
             <div class="alerta-sucesso" role="status">{{ session('status') }}</div>
         @endif
