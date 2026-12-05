@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Audit\ActivityLogController;
 use App\Http\Controllers\Auth\AcceptInvitationController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
 use App\Http\Controllers\Auth\SessionController;
@@ -87,6 +88,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/reposicao', ReplenishmentController::class)->can('viewAny', PurchaseOrder::class)->name('replenishment.index');
+
+    Route::get('/auditoria', ActivityLogController::class)->middleware('can:view-audit-log')->name('audit.index');
 
     Route::get('/estoque', StockController::class)->can('viewAny', Warehouse::class)->name('stock.index');
 });

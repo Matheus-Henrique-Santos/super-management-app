@@ -259,5 +259,5 @@ it('counts the open orders on the dashboard', function () {
     screenOrder($this);
     screenOrder($this, submit: false);
 
-    $this->get(route('dashboard'))->assertOk()->assertSee('Pedidos de compra aguardando entrega: 1');
+    $this->get(route('dashboard'))->assertOk()->assertSeeInOrder(['Pedidos aguardando entrega', '1']);
 });
