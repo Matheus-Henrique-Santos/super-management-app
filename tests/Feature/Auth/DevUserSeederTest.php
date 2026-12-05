@@ -35,7 +35,9 @@ it('never creates the development login in production, even when asked to', func
     app()['env'] = 'production';
     config(['app.dev_seed_user' => true]);
 
-    $this->seed(DevUserSeeder::class);
+    // Called directly: through `db:seed` it would stop at the production
+    // confirmation and the test would pass without the seeder ever running.
+    app(DevUserSeeder::class)->setContainer(app())->__invoke();
 
     expect(devUsers())->toBe(0);
 });
