@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,6 +17,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Login attempts per minute from one address, whatever the account. */
+    public const LOGIN_ATTEMPTS_PER_IP = 30;
+
     /**
      * Register any application services.
      */
@@ -80,5 +84,28 @@ class AppServiceProvider extends ServiceProvider
 
         // Creating companies is cheap for bots and expensive for us.
         RateLimiter::for('registration', fn (Request $request) => Limit::perMinute(3)->by((string) $request->ip()));
+
+        // On top of the per account + IP lock in LoginRequest: one address trying many accounts.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(self::LOGIN_ATTEMPTS_PER_IP)->by((string) $request->ip()));
+
+        TrustProxies::at(self::trustedProxies());
+    }
+
+    /**
+     * Reads TRUSTED_PROXIES: "*" for any proxy, otherwise a comma separated list
+     * (empty list = trust none; set on every boot so nothing leaks between apps).
+     *
+     * @return array<int, string>|string
+     */
+    public static function trustedProxies(): array|string
+    {
+        $value = config('app.trusted_proxies');
+        $value = is_string($value) ? trim($value) : '';
+
+        if ($value === '*') {
+            return '*';
+        }
+
+        return array_values(array_filter(array_map(trim(...), explode(',', $value)), fn (string $proxy): bool => $proxy !== ''));
     }
 }

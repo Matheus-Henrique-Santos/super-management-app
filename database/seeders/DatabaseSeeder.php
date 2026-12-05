@@ -25,10 +25,15 @@ use Illuminate\Support\Str;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers, products, two warehouses, opening stock and a partially received purchase order. Safe to run more than once.
+     * Seed a demo company, its owner (gestor@example.com / password), a few suppliers, products, two warehouses, opening stock and a partially received purchase order. Safe to run more than once; does nothing in production.
      */
     public function run(): void
     {
+        // The demo owner signs in with a published password: never in production.
+        if (app()->isProduction()) {
+            return;
+        }
+
         $tenant = Tenant::query()->where('slug', 'empresa-demo')->first()
             ?? Tenant::create(['name' => 'Empresa Demo']);
 

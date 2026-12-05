@@ -49,7 +49,7 @@ Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando,
 - Token para a API: `docker compose exec app php artisan api:token matheus@supergestao.test --ability=catalog:read --ability=stock:read`.
 - Parar: `docker compose down` (apagar o banco: `docker compose down -v`).
 
-Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local.
+Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local, e as portas ficam presas a `127.0.0.1` (outra porta: `APP_PORT=8080 MAILPIT_PORT=8026 docker compose up -d`). Em produção o seeder não cria a empresa demo nem o `gestor@example.com`; atrás de proxy reverso, informe os IPs em `TRUSTED_PROXIES` para os limites de tentativa usarem o IP real do cliente.
 
 ### Sem Docker
 

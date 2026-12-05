@@ -37,6 +37,13 @@ return [
     'dev_seed_user' => (bool) env('DEV_SEED_USER', false),
 
     /*
+    | Reverse proxies (load balancer, Cloudflare, Traefik) allowed to set the
+    | X-Forwarded-* headers: comma separated IPs/CIDRs, or "*" for any. Empty
+    | trusts none, so the client IP used by rate limits cannot be forged.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

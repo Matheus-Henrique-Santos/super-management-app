@@ -41,7 +41,8 @@ services:
       CONTAINER_ROLE: app
       DEMO_SEED: ${DEMO_SEED:-true}
     ports:
-      - "8000:80"
+      # Bound to this machine only: the stack uses public demo credentials.
+      - "127.0.0.1:${APP_PORT:-8000}:80"
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,7 +86,7 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      - "8025:8025"
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
 
 volumes:
   postgres-data:
