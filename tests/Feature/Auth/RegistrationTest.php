@@ -59,6 +59,13 @@ it('stores the CNPJ as digits only', function () {
     expect(Tenant::sole()->cnpj)->toBe('11222333000181');
 });
 
+it('accepts an alphanumeric CNPJ and stores it uppercased without punctuation', function () {
+    $this->post(route('register.store'), registration(['cnpj' => '12.abc.345/01de-35']))
+        ->assertSessionHasNoErrors();
+
+    expect(Tenant::sole()->cnpj)->toBe('12ABC34501DE35');
+});
+
 it('gives companies with the same name distinct slugs', function () {
     Tenant::factory()->create(['name' => 'Mercadinho Bom Preço']);
 
@@ -93,6 +100,8 @@ it('rejects invalid sign ups without creating anything', function (array $overri
     'short password' => [['password' => 'curta', 'password_confirmation' => 'curta'], 'password'],
     'password mismatch' => [['password_confirmation' => 'outra-senha-123'], 'password'],
     'cnpj with 13 digits' => [['cnpj' => '11.222.333/0001-8'], 'cnpj'],
+    'cnpj with a wrong check digit' => [['cnpj' => '11.222.333/0001-82'], 'cnpj'],
+    'cnpj with repeated digits' => [['cnpj' => '11.111.111/1111-11'], 'cnpj'],
 ]);
 
 it('rejects an e-mail or CNPJ that is already registered', function () {

@@ -4,9 +4,16 @@ use App\Actions\Team\ChangeMemberRole;
 use App\Actions\Team\RemoveMember;
 use App\Enums\TenantRole;
 use App\Exceptions\TeamRuleViolation;
+use App\Inventory\StockLedger;
+use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\MassAssignmentException;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
@@ -38,6 +45,34 @@ it('lets an owner remove a member', function () {
 
     expect(User::find($this->operator->id))->toBeNull();
 });
+
+it('removes a member who recorded stock movements and keeps the movements', function () {
+    $product = Product::factory()->for($this->tenant)->create();
+    $warehouse = Warehouse::factory()->for($this->tenant)->create();
+    $movement = app(StockLedger::class)->receive($product, $warehouse, 10, 'Entrada', $this->operator);
+
+    $this->actingAs($this->owner)
+        ->delete(route('team.members.destroy', $this->operator))
+        ->assertRedirect(route('team.index'));
+
+    expect(User::query()->find($this->operator->id))->toBeNull();
+
+    app(CurrentTenant::class)->runAs($this->tenant, function () use ($movement) {
+        $kept = StockMovement::query()->findOrFail($movement->id);
+
+        expect($kept->user_id)->toBeNull()
+            ->and($kept->quantity)->toBe(10);
+    });
+});
+
+it('still refuses any other change to a stock movement', function () {
+    $product = Product::factory()->for($this->tenant)->create();
+    $warehouse = Warehouse::factory()->for($this->tenant)->create();
+    $movement = app(StockLedger::class)->receive($product, $warehouse, 10, 'Entrada', $this->operator);
+
+    expect(fn () => DB::table('stock_movements')->where('id', $movement->id)->update(['user_id' => null, 'quantity' => 99]))
+        ->toThrow(QueryException::class);
+})->skip(fn () => DB::getDriverName() !== 'pgsql', 'The append-only trigger exists only on PostgreSQL.');
 
 it('does not let the last owner step down or leave', function () {
     $this->actingAs($this->owner);
