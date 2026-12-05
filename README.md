@@ -4,7 +4,9 @@
 
 SaaS **multi-tenant de compras e estoque** para pequenas empresas. Cada empresa (tenant) cadastra seus fornecedores, produtos e filiais, controla o saldo de estoque por meio de um razão de movimentos imutáveis e repõe mercadorias com pedidos de compra que dão entrada no estoque ao serem recebidos.
 
-O projeto nasceu como um app de estudo ("Super Gestão") e está sendo reconstruído como produto, feature a feature — veja o [ROADMAP](ROADMAP.md).
+O projeto nasceu como um app de estudo ("Super Gestão") e foi reconstruído como produto em 12 entregas, cada uma com testes e CI verde — veja o [ROADMAP](ROADMAP.md).
+
+**Destaques:** isolamento multi-tenant que falha fechado · razão de estoque append-only com saldo travado por linha · recebimento de pedido idempotente · auditoria imutável garantida por trigger no PostgreSQL · importação CSV em fila com erro por linha · API REST com tokens por permissão e contrato OpenAPI testado · ambiente completo em Docker Compose.
 
 ## Stack
 
@@ -14,9 +16,27 @@ O projeto nasceu como um app de estudo ("Super Gestão") e está sendo reconstru
 | Banco | PostgreSQL 16 (SQLite em memória nos testes locais) |
 | Testes | Pest 4 (feature, unit e testes de arquitetura) |
 | Qualidade | Laravel Pint (estilo) e Larastan nível 6 (análise estática) |
-| CI | GitHub Actions: Pint, Larastan e Pest em PHP 8.3 e 8.4 contra PostgreSQL |
+| API | Laravel Sanctum (tokens com abilities), OpenAPI 3.1 |
+| Infra | Docker (Apache + PHP 8.4), Compose com fila, agendador, PostgreSQL e Mailpit |
+| CI | GitHub Actions: Pint, Larastan e Pest em PHP 8.3 e 8.4 contra PostgreSQL; smoke test da stack Docker |
 
 ## Como rodar
+
+### Com Docker (recomendado)
+
+```bash
+git clone https://github.com/Matheus-Henrique-Santos/super-management-app.git
+cd super-management-app
+docker compose up -d --build --wait
+```
+
+- App em <http://localhost:8000> — empresa demo com `gestor@example.com` / `password`.
+- E-mails (convites, alertas de reposição) no Mailpit: <http://localhost:8025>.
+- Token para a API: `docker compose exec app php artisan api:token gestor@example.com --ability=catalog:read --ability=stock:read`.
+
+Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local.
+
+### Sem Docker
 
 Pré-requisitos: PHP 8.3+, Composer e PostgreSQL.
 
@@ -37,7 +57,41 @@ composer lint:check   # Pint em modo verificação
 composer analyse      # Larastan nível 6
 ```
 
-## Estado atual
+## Arquitetura
+
+```mermaid
+flowchart LR
+    subgraph Acesso
+        T[Tenant] --> U[Usuários e papéis]
+        U --> I[Convites]
+        U --> K[Tokens de API]
+    end
+    subgraph Cadastros
+        S[Fornecedores] --- PS{{Custo e prazo por fornecedor}} --- P[Produtos]
+        W[Filiais]
+    end
+    subgraph Estoque
+        L[(Razão de movimentos<br/>append-only)] --> SL[Saldos por filial]
+    end
+    subgraph Compras
+        PO[Pedidos de compra] --> R[Recebimentos idempotentes]
+        RP[Reposição] -->|gera rascunho| PO
+    end
+    P --> L
+    W --> L
+    R -->|entrada| L
+    SL --> RP
+    PS --> RP
+    A[(Auditoria append-only)]
+    S & P & W & PO & U -.-> A
+    API[/API v1/] --> P & S & SL & PO
+```
+
+- **Camadas**: controllers e componentes Livewire só validam e autorizam; regras de negócio ficam em *actions* (`App\Actions\*`) e serviços de domínio (`StockLedger`, `ReorderPlanner`), reaproveitados por telas, API, jobs e comandos.
+- **Invariantes no banco também**: `CHECK` de quantidades e valores, índices únicos compostos com `tenant_id`, trigger que bloqueia `UPDATE`/`DELETE` no log de auditoria.
+- **Testes**: Pest com PostgreSQL no CI (feature, unit e arquitetura), incluindo isolamento entre empresas, máquina de estados dos pedidos e o contrato da API.
+
+## Funcionalidades
 
 - Site institucional (início, sobre nós, contato) com layout Blade único, rodapé compartilhado e página 404 própria.
 - Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante.
