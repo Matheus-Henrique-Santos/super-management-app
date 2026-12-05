@@ -50,6 +50,8 @@ composer analyse      # Larastan nível 6
 - **Pedidos de compra** em `/compras`: rascunho com fornecedor, filial de entrega e itens (custo copiado do cadastro do fornecedor quando deixado em branco); envio e cancelamento por proprietário ou gestor; recebimento total ou parcial por qualquer papel, que dá entrada no estoque da filial; lista filtrada pelos pedidos que aguardam entrega e contador no painel.
 - **Reposição** em `/reposicao`: produtos abaixo do mínimo por filial, já descontado o que está a caminho, agrupados por filial e fornecedor de menor custo, com botão para gerar o pedido rascunho (proprietário e gestor); alerta diário por e-mail aos gestores com o comando agendado `stock:reorder-suggestions`.
 - **Importação CSV** em `/produtos/importar` (proprietário e gestor): cria ou atualiza produtos pelo SKU em lotes processados na fila, com progresso ao vivo e relatório de erros por linha e coluna.
+- **Painel** em `/painel`: valor do estoque (saldo × menor custo de fornecedor ativo, com aviso dos itens sem custo), itens abaixo do mínimo por filial e zerados, pedidos aguardando entrega com valor a receber e atrasados; para o proprietário, as últimas atividades.
+- **Auditoria** em `/auditoria` (só proprietário): quem criou, alterou, excluiu ou restaurou fornecedores, produtos, pedidos, filiais e membros, com os campos antes e depois; filtros por pessoa, tipo de registro e período.
 - Healthcheck em `/up`.
 
 ## Multi-tenancy
@@ -139,6 +141,14 @@ job/comando ── runAs($tenant) ─────┘
 - **Uma transação por bloco**: produtos, linhas de erro e contadores do bloco são gravados juntos, com a importação travada. Se o job cair e for repetido, nada é contado duas vezes.
 - **Erro por linha, não por arquivo**: cada linha é validada com as mesmas regras do formulário (`ProductRowValidator`) e cada problema vira um registro em `product_import_errors` com linha, coluna e mensagem; as demais linhas seguem.
 - **Upsert pelo SKU da empresa**: SKU normalizado (`cx 40` = `CX-40`); existentes recebem só as colunas do arquivo (descrição, dimensões e fornecedores ficam como estão); um SKU igual em outra empresa nunca é tocado. SKU repetido no próprio arquivo vale na primeira ocorrência e é reportado nas seguintes — assim dois blocos nunca escrevem o mesmo produto. Produto na lixeira não é recriado: a linha pede para restaurá-lo.
+
+## Auditoria e painel
+
+- **Trait `Auditable`** nos models auditados: eventos `created`, `updated`, `deleted` e `restored` viram uma linha em `activity_log` na mesma transação da alteração. Só os campos que mudaram são gravados, com o valor bruto antes e depois; campos ocultos do model, senha, token e timestamps nunca entram.
+- **Append-only de verdade**: o model recusa update e delete, e no PostgreSQL um trigger recusa também SQL direto.
+- **Snapshots em vez de chaves estrangeiras**: o log guarda id e nome de quem fez e o rótulo do registro (`CX-40 — Caixa`, `PC-000042`). Remover um membro ou renomear um produto não reescreve nem quebra o histórico — e um `ON DELETE SET NULL` esbarraria no próprio trigger.
+- **A empresa vem do registro**, não da sessão: cadastro, jobs de importação e comandos agendados também ficam registrados, como "Sistema".
+- **Painel em três consultas agregadas** (`App\Panel\DashboardMetrics`), filtradas por `tenant_id`: valor do estoque, faltas e pedidos abertos. Um teste confere que o número de consultas não cresce com o catálogo.
 
 ## Decisões técnicas
 

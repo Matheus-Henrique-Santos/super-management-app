@@ -38,6 +38,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-team', fn (User $user): bool => $user->role->canViewTeam());
         Gate::define('manage-team', fn (User $user): bool => $user->role->canManageTeam());
 
+        // The activity log shows every member's changes: owners only.
+        Gate::define('view-audit-log', fn (User $user): bool => $user->role->canViewAuditLog());
+
         // Receipts, issues and transfers are open to every role; correcting a balance is not.
         Gate::define('adjust-stock', fn (User $user): bool => $user->role->canAdjustStock());
 

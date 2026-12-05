@@ -319,3 +319,59 @@ button:hover {
     padding: 8px 0;
     border-bottom: 1px dashed #ccc;
 }
+
+.cartoes-painel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin: 16px 0;
+}
+
+.cartao-painel {
+    border: 1px solid #ccc;
+    border-left: 4px solid #268fd0;
+    border-radius: 8px;
+    padding: 12px 16px;
+    background-color: #fff;
+}
+
+.cartao-painel h2 {
+    font-size: 15px;
+    margin: 0 0 4px;
+    color: #333;
+}
+
+.cartao-alerta {
+    border-left-color: #c62828;
+}
+
+.numero-painel {
+    font-size: 28px;
+    font-weight: bold;
+    margin: 4px 0;
+}
+
+.aviso-painel {
+    color: #8a5a00;
+    font-size: 13px;
+}
+
+.resumo-cadastros {
+    color: #555;
+}
+
+.lista-atividades,
+.lista-alteracoes {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+.lista-atividades li {
+    padding: 4px 0;
+    border-bottom: 1px dashed #ddd;
+}
+
+.tabela-auditoria td {
+    vertical-align: top;
+}
