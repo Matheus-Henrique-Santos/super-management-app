@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use App\Casts\AsCnpj;
 use App\Enums\BrazilianState;
 use App\Support\Cnpj;
@@ -33,7 +34,7 @@ use Illuminate\Support\Carbon;
 class Supplier extends Model
 {
     /** @use HasFactory<SupplierFactory> */
-    use BelongsToTenant, HasFactory, SoftDeletes;
+    use Auditable, BelongsToTenant, HasFactory, SoftDeletes;
 
     protected $fillable = ['name', 'trade_name', 'cnpj', 'email', 'phone', 'city', 'state'];
 
@@ -43,6 +44,14 @@ class Supplier extends Model
     public function displayName(): string
     {
         return $this->trade_name ?: $this->name;
+    }
+
+    /**
+     * How the record is named in the activity log.
+     */
+    public function auditLabel(): string
+    {
+        return $this->displayName();
     }
 
     /**

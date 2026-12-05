@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Audit;
+
+use App\Audit\Exceptions\ImmutableActivity;
+use App\Enums\AuditAction;
+use App\Enums\AuditSubject;
+use App\Support\Money;
+use App\Tenancy\BelongsToTenant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+
+/**
+ * One entry of a company's activity log: who did what to which record, with the
+ * changed fields before and after. Written only by ActivityRecorder and never
+ * changed afterwards (the model refuses it, and so does a trigger on PostgreSQL).
+ *
+ * Actor and subject are snapshots (name and label at the time), so the history
+ * still reads correctly after a member leaves or a product is renamed.
+ *
+ * @property int $id
+ * @property int $tenant_id
+ * @property int|null $user_id
+ * @property string|null $user_name
+ * @property AuditAction $action
+ * @property AuditSubject $subject_type
+ * @property int $subject_id
+ * @property string $subject_label
+ * @property array{before?: array<string, mixed>, after?: array<string, mixed>} $changes
+ * @property Carbon $created_at
+ */
+class Activity extends Model
+{
+    use BelongsToTenant;
+
+    public const UPDATED_AT = null;
+
+    protected $table = 'activity_log';
+
+    /** Only ActivityRecorder writes entries, with explicit attributes. */
+    protected $guarded = ['*'];
+
+    /** Field names shown in Portuguese on the audit screen; others are shown as stored. */
+    private const FIELD_LABELS = [
+        'name' => 'Nome',
+        'trade_name' => 'Nome fantasia',
+        'cnpj' => 'CNPJ',
+        'email' => 'E-mail',
+        'phone' => 'Telefone',
+        'city' => 'Cidade',
+        'state' => 'UF',
+        'sku' => 'SKU',
+        'description' => 'Descrição',
+        'unit' => 'Unidade',
+        'price_cents' => 'Preço',
+        'min_stock' => 'Estoque mínimo',
+        'max_stock' => 'Estoque máximo',
+        'code' => 'Código',
+        'role' => 'Papel',
+        'status' => 'Situação',
+        'expected_on' => 'Previsão de entrega',
+        'notes' => 'Observações',
+        'supplier_id' => 'Fornecedor (id)',
+        'warehouse_id' => 'Filial (id)',
+    ];
+
+    /**
+     * Fields that changed, with their value before and after, ready for display.
+     *
+     * @return list<array{field: string, before: string, after: string}>
+     */
+    public function changedFields(): array
+    {
+        $before = $this->changes['before'] ?? [];
+        $after = $this->changes['after'] ?? [];
+        $rows = [];
+
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $field) {
+            $rows[] = [
+                'field' => self::FIELD_LABELS[$field] ?? $field,
+                'before' => self::present($field, $before[$field] ?? null),
+                'after' => self::present($field, $after[$field] ?? null),
+            ];
+        }
+
+        return $rows;
+    }
+
+    public function actorName(): string
+    {
+        return $this->user_name ?? 'Sistema';
+    }
+
+    /**
+     * @param  Builder<Activity>  $query
+     */
+    public function scopeForSubject(Builder $query, AuditSubject $subject, int $id): void
+    {
+        $query->where('subject_type', $subject)->where('subject_id', $id);
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(fn (): never => throw ImmutableActivity::cannot('update'));
+        static::deleting(fn (): never => throw ImmutableActivity::cannot('delete'));
+    }
+
+    private static function present(string $field, mixed $value): string
+    {
+        return match (true) {
+            $value === null || $value === '' => '—',
+            is_bool($value) => $value ? 'Sim' : 'Não',
+            str_ends_with($field, '_cents') && is_numeric($value) => Money::fromCents((int) $value)->format(),
+            is_scalar($value) => (string) $value,
+            default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
+        };
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'action' => AuditAction::class,
+            'subject_type' => AuditSubject::class,
+            'subject_id' => 'integer',
+            'changes' => 'array',
+            'created_at' => 'datetime',
+        ];
+    }
+}
