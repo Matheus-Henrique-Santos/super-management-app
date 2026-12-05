@@ -61,7 +61,8 @@ class PurchaseOrderForm extends Form
             $productIds[] = (int) $line['productId'];
         }
 
-        $products = Product::query()->whereKey($productIds)->get()->keyBy('id');
+        // With trashed: a product deleted after validation must reach the action, which refuses it.
+        $products = Product::withTrashed()->whereKey($productIds)->get()->keyBy('id');
 
         $lines = [];
 
@@ -74,7 +75,7 @@ class PurchaseOrderForm extends Form
         }
 
         return app(CreatePurchaseOrder::class)->handle(
-            Supplier::query()->findOrFail((int) $this->supplierId),
+            Supplier::withTrashed()->findOrFail((int) $this->supplierId),
             Warehouse::query()->findOrFail((int) $this->warehouseId),
             $lines,
             $user,

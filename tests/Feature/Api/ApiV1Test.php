@@ -3,6 +3,7 @@
 use App\Actions\Catalog\SyncProductSuppliers;
 use App\Actions\Purchasing\CreatePurchaseOrder;
 use App\Enums\PurchaseOrderStatus;
+use App\Http\Requests\Api\StorePurchaseOrderRequest;
 use App\Inventory\StockLedger;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /*
@@ -286,6 +288,41 @@ describe('purchase orders', function () {
                 'items.3.quantity',
                 'items.3',
             ]);
+    });
+
+    it('answers 422, not 500, when a product is deleted between validation and creation', function () {
+        // Runs right after the form request validated the payload.
+        app()->afterResolving(StorePurchaseOrderRequest::class, function () {
+            DB::table('products')->where('id', $this->fita->id)->update(['deleted_at' => now()]);
+        });
+
+        $this->withToken(apiTokenFor($this->owner, ['purchasing:write']))
+            ->postJson('/api/v1/purchase-orders', [
+                'supplier_id' => $this->supplier->id,
+                'warehouse_id' => $this->matriz->id,
+                'items' => [['product_id' => $this->fita->id, 'quantity' => 1, 'unit_cost_cents' => 740]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.items.0', 'O produto FITA-48 foi excluído e não pode ser pedido.');
+
+        expect(PurchaseOrder::withoutTenancy()->count())->toBe(2);
+    });
+
+    it('answers 422 on supplier_id when the supplier is deleted between validation and creation', function () {
+        app()->afterResolving(StorePurchaseOrderRequest::class, function () {
+            DB::table('suppliers')->where('id', $this->supplier->id)->update(['deleted_at' => now()]);
+        });
+
+        $this->withToken(apiTokenFor($this->owner, ['purchasing:write']))
+            ->postJson('/api/v1/purchase-orders', [
+                'supplier_id' => $this->supplier->id,
+                'warehouse_id' => $this->matriz->id,
+                'items' => [['product_id' => $this->caixa->id, 'quantity' => 1]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('supplier_id');
+
+        expect(PurchaseOrder::withoutTenancy()->count())->toBe(2);
     });
 
     it('still applies the role: an operator token cannot create orders', function () {

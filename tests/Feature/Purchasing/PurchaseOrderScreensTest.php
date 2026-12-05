@@ -113,6 +113,28 @@ it('creates a draft using the supplier cost when the cost is left blank', functi
         ]);
 });
 
+it('shows a field error, not a 500, when a product is deleted while the order is being saved', function () {
+    $component = Livewire::test(PurchaseOrderEditor::class)
+        ->set('form.supplierId', (string) $this->supplier->id)
+        ->set('form.warehouseId', (string) $this->warehouse->id)
+        ->set('form.lines.0.productId', (string) $this->caixa->id)
+        ->set('form.lines.0.quantity', '5');
+
+    // A colleague moves it to the trash after validation, before the order is written.
+    Product::retrieved(function (Product $product): void {
+        if ($product->is($this->caixa)) {
+            $product->setAttribute('deleted_at', now());
+        }
+    });
+
+    $component->call('save')
+        ->assertHasErrors(['form.lines'])
+        ->assertSee('O produto CX-40 foi excluído e não pode ser pedido.')
+        ->assertNoRedirect();
+
+    expect(PurchaseOrder::query()->count())->toBe(0);
+});
+
 it('asks for the cost when the supplier has none for the product', function () {
     Livewire::test(PurchaseOrderEditor::class)
         ->set('form.supplierId', (string) $this->supplier->id)

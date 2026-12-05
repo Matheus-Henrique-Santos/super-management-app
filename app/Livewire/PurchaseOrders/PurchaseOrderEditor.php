@@ -8,6 +8,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Purchasing\Exceptions\InvalidPurchaseOrder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -46,7 +47,17 @@ class PurchaseOrderEditor extends Component
             abort(403);
         }
 
-        $order = $this->form->persist($user);
+        try {
+            $order = $this->form->persist($user);
+        } catch (InvalidPurchaseOrder $exception) {
+            // Something changed after validation (e.g. a colleague deleted a product): a field error, not a 500.
+            $this->addError(
+                $exception->field === InvalidPurchaseOrder::FIELD_SUPPLIER ? 'form.supplierId' : 'form.lines',
+                $exception->userMessage,
+            );
+
+            return;
+        }
 
         session()->flash('status', "Pedido {$order->code()} criado como rascunho. Confira e envie ao fornecedor.");
 

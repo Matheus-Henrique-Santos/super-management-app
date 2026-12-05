@@ -8,6 +8,7 @@ use App\Actions\Purchasing\SubmitPurchaseOrder;
 use App\Enums\PurchaseOrderStatus;
 use App\Models\PurchaseOrder;
 use App\Models\User;
+use App\Purchasing\Exceptions\InvalidPurchaseOrder;
 use App\Purchasing\Exceptions\InvalidPurchaseOrderTransition;
 use App\Purchasing\Exceptions\OverReceipt;
 use Illuminate\Contracts\View\View;
@@ -87,6 +88,10 @@ class PurchaseOrderDetail extends Component
             return;
         } catch (InvalidPurchaseOrderTransition $exception) {
             $this->addError('quantities', $exception->getMessage());
+
+            return;
+        } catch (InvalidPurchaseOrder $exception) {
+            $this->addError('quantities', $exception->userMessage);
 
             return;
         }

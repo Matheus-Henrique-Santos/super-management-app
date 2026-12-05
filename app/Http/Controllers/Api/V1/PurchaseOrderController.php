@@ -11,6 +11,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Purchasing\Exceptions\InvalidPurchaseOrder;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PurchaseOrderController extends ApiController
 {
@@ -60,7 +62,8 @@ class PurchaseOrderController extends ApiController
         // validated() rebuilds the array rule by rule, so line keys may come back out of order.
         ksort($items);
 
-        $products = Product::query()->whereKey(array_column($items, 'product_id'))->get()->keyBy('id');
+        // With trashed: a product deleted after validation must reach the action, which refuses it with a 422.
+        $products = Product::withTrashed()->whereKey(array_column($items, 'product_id'))->get()->keyBy('id');
 
         $lines = array_map(fn (array $item): array => [
             'product' => $products->get((int) $item['product_id']) ?? abort(404),
@@ -71,14 +74,21 @@ class PurchaseOrderController extends ApiController
         $expectedOn = $request->validated('expected_on');
         $notes = $request->validated('notes');
 
-        $order = $create->handle(
-            Supplier::query()->findOrFail($request->integer('supplier_id')),
-            Warehouse::query()->findOrFail($request->integer('warehouse_id')),
-            $lines,
-            $user,
-            is_string($notes) ? $notes : null,
-            is_string($expectedOn) ? Carbon::parse($expectedOn) : null,
-        );
+        try {
+            $order = $create->handle(
+                Supplier::withTrashed()->findOrFail($request->integer('supplier_id')),
+                Warehouse::query()->findOrFail($request->integer('warehouse_id')),
+                $lines,
+                $user,
+                is_string($notes) ? $notes : null,
+                is_string($expectedOn) ? Carbon::parse($expectedOn) : null,
+            );
+        } catch (InvalidPurchaseOrder $exception) {
+            // Something changed after validation (e.g. a product moved to the trash): 422, not 500.
+            throw ValidationException::withMessages([
+                $exception->field === InvalidPurchaseOrder::FIELD_SUPPLIER ? 'supplier_id' : 'items' => $exception->userMessage,
+            ]);
+        }
 
         return (new PurchaseOrderResource($order->load(['supplier', 'warehouse', 'items.product'])))
             ->response()
