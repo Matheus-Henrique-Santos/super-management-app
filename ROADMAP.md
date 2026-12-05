@@ -12,5 +12,5 @@ SaaS multi-tenant de compras e estoque para pequenas empresas. Cada item é entr
 - [x] 8. **Reposição** — sugestões abaixo do mínimo, comando agendado, alerta aos gestores, pedido rascunho
 - [x] 9. **Importação CSV** — produtos importados em fila (`Bus::batch`), erro por linha e relatório
 - [x] 10. **Auditoria e dashboard** — log de atividades; valor do estoque, itens críticos, pedidos abertos
-- [ ] 11. **API REST v1** — Sanctum com abilities, escopo do tenant, especificação OpenAPI
+- [x] 11. **API REST v1** — Sanctum com abilities, escopo do tenant, especificação OpenAPI
 - [ ] 12. **Docker Compose e README final** — ambiente local em um comando, visão de arquitetura
