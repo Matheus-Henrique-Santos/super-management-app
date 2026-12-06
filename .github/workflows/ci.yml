@@ -283,7 +283,14 @@ jobs:
 
       - name: Composer audit
         run: |
-          composer audit --no-dev --abandoned=ignore --format=json > composer-audit.json || true
+          # Exit 1 only means "advisories found"; anything else (network, lock) must not pass silently.
+          status=0
+          composer audit --no-dev --abandoned=ignore --format=json > composer-audit.json || status=$?
+          if [ "$status" -gt 1 ] || ! jq -e 'has("advisories")' composer-audit.json > /dev/null; then
+            echo "composer audit did not produce a report (exit $status)"; cat composer-audit.json; exit 1
+          fi
+          jq -r '(.advisories // {}) | to_entries[] | .value[] | select(.severity == null)
+            | "::warning::\(.packageName) advisory without severity: \(.title) \(.link)"' composer-audit.json
           jq -r '(.advisories // {}) | to_entries[] | .value[]
             | select(.severity == "high" or .severity == "critical")
             | "\(.packageName) [\(.severity)] \(.title) \(.link)"' composer-audit.json > high.txt
