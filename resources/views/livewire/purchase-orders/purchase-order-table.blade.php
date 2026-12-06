@@ -31,7 +31,7 @@
                         <td><a href="{{ route('purchase-orders.show', $order) }}">{{ $order->code() }}</a></td>
                         <td>{{ $order->supplier->displayName() }}</td>
                         <td>{{ $order->warehouse->code }}</td>
-                        <td>{{ $order->expected_on?->format('d/m/Y') ?? '—' }}</td>
+                        <td>{{ \App\Support\LocalTime::calendarDate($order->expected_on) }}</td>
                         <td>{{ \App\Support\Money::fromCents((int) $order->total_cents)->format() }}</td>
                         <td>{{ $order->status->label() }}</td>
                     </tr>

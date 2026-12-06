@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -41,7 +42,7 @@ class TeamInvitation extends Notification implements ShouldQueue
             ->greeting('Olá!')
             ->line("{$this->inviterName} convidou você para a equipe {$this->companyName} como {$this->roleLabel}.")
             ->action('Aceitar convite', $this->acceptUrl)
-            ->line('O link vale até '.$this->expiresAt->format('d/m/Y H:i').' e só pode ser usado uma vez.')
+            ->line('O link vale até '.LocalTime::dateTime($this->expiresAt).' e só pode ser usado uma vez.')
             ->line('Se você não esperava este convite, ignore este e-mail.');
     }
 }

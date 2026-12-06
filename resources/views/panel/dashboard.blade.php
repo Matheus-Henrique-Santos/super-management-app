@@ -64,7 +64,7 @@
                     <ul class="lista-atividades">
                         @foreach ($recentActivity as $activity)
                             <li>
-                                <small>{{ $activity->created_at->timezone(\App\Livewire\Audit\ActivityLog::TIMEZONE)->format('d/m H:i') }}</small>
+                                <small>{{ \App\Support\LocalTime::shortDateTime($activity->created_at) }}</small>
                                 {{ $activity->actorName() }} {{ mb_strtolower($activity->action->label()) }} {{ mb_strtolower($activity->subject_type->label()) }}
                                 <strong>{{ $activity->subject_label }}</strong>
                             </li>

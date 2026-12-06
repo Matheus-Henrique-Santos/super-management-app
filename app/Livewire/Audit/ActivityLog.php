@@ -4,7 +4,10 @@ namespace App\Livewire\Audit;
 
 use App\Audit\Activity;
 use App\Enums\AuditSubject;
+use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Support\LocalTime;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -23,9 +26,6 @@ class ActivityLog extends Component
     use WithPagination;
 
     public const PER_PAGE = 25;
-
-    /** Days in the period filter are the company's local days, not UTC ones. */
-    public const TIMEZONE = 'America/Sao_Paulo';
 
     /** Member id, "sistema" for writes without a member, or empty for everyone. */
     #[Url(as: 'usuario', except: '')]
@@ -62,8 +62,11 @@ class ActivityLog extends Component
     {
         Gate::authorize('view-audit-log');
 
+        $activities = $this->activities();
+
         return view('livewire.audit.activity-log', [
-            'activities' => $this->activities(),
+            'activities' => $activities,
+            'references' => $this->referenceNames($activities->items()),
             'members' => User::query()->where('tenant_id', $currentTenant->id())->orderBy('name')->pluck('name', 'id'),
             'subjects' => AuditSubject::options(),
         ]);
@@ -88,6 +91,40 @@ class ActivityLog extends Component
             ->paginate(self::PER_PAGE);
     }
 
+    /**
+     * Names of the suppliers and branches the page's entries point to, loaded in one
+     * query per kind (removed records included), so the diff shows names, not ids.
+     *
+     * @param  array<int, Activity>  $activities
+     * @return array<string, array<int, string>>
+     */
+    private function referenceNames(array $activities): array
+    {
+        $ids = [];
+
+        foreach ($activities as $activity) {
+            foreach (Activity::REFERENCES as $field) {
+                foreach ([$activity->diff['before'][$field] ?? null, $activity->diff['after'][$field] ?? null] as $id) {
+                    if (is_numeric($id)) {
+                        $ids[$field][] = (int) $id;
+                    }
+                }
+            }
+        }
+
+        $names = [];
+
+        if (isset($ids['supplier_id'])) {
+            $names['supplier_id'] = Supplier::withTrashed()->whereIn('id', array_unique($ids['supplier_id']))->pluck('name', 'id')->all();
+        }
+
+        if (isset($ids['warehouse_id'])) {
+            $names['warehouse_id'] = Warehouse::query()->whereIn('id', array_unique($ids['warehouse_id']))->pluck('name', 'id')->all();
+        }
+
+        return $names;
+    }
+
     /** Dates typed in the filter; anything unparseable is ignored rather than failing the page. */
     private function date(string $value): ?Carbon
     {
@@ -95,7 +132,7 @@ class ActivityLog extends Component
             return null;
         }
 
-        $date = Carbon::createFromFormat('!Y-m-d', $value, self::TIMEZONE);
+        $date = Carbon::createFromFormat('!Y-m-d', $value, LocalTime::TIMEZONE);
 
         return $date instanceof Carbon && $date->format('Y-m-d') === $value ? $date : null;
     }

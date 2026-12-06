@@ -5,6 +5,11 @@ namespace App\Audit;
 use App\Audit\Exceptions\ImmutableActivity;
 use App\Enums\AuditAction;
 use App\Enums\AuditSubject;
+use App\Enums\ProductUnit;
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\TenantRole;
+use App\Support\Cnpj;
+use App\Support\LocalTime;
 use App\Support\Money;
 use App\Tenancy\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,16 +66,41 @@ class Activity extends Model
         'status' => 'Situação',
         'expected_on' => 'Previsão de entrega',
         'notes' => 'Observações',
-        'supplier_id' => 'Fornecedor (id)',
-        'warehouse_id' => 'Filial (id)',
+        'supplier_id' => 'Fornecedor',
+        'warehouse_id' => 'Filial',
+        'number' => 'Número',
+        'username' => 'Usuário',
+        'submitted_at' => 'Enviado em',
+        'received_at' => 'Recebido em',
+        'cancelled_at' => 'Cancelado em',
+        'email_verified_at' => 'E-mail confirmado em',
+        'length_mm' => 'Comprimento (mm)',
+        'width_mm' => 'Largura (mm)',
+        'height_mm' => 'Altura (mm)',
+        'weight_g' => 'Peso (g)',
     ];
+
+    /**
+     * Fields whose stored value is a code; shown by the enum's Portuguese label.
+     *
+     * @var array<string, class-string<PurchaseOrderStatus|TenantRole|ProductUnit>>
+     */
+    private const ENUM_FIELDS = [
+        'status' => PurchaseOrderStatus::class,
+        'role' => TenantRole::class,
+        'unit' => ProductUnit::class,
+    ];
+
+    /** Fields that point to another record; the screen passes their names in. */
+    public const REFERENCES = ['supplier_id', 'warehouse_id'];
 
     /**
      * Fields that changed, with their value before and after, ready for display.
      *
+     * @param  array<string, array<int, string>>  $references  names by field and id (see REFERENCES)
      * @return list<array{field: string, before: string, after: string}>
      */
-    public function changedFields(): array
+    public function changedFields(array $references = []): array
     {
         $before = $this->diff['before'] ?? [];
         $after = $this->diff['after'] ?? [];
@@ -79,8 +109,8 @@ class Activity extends Model
         foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $field) {
             $rows[] = [
                 'field' => self::FIELD_LABELS[$field] ?? $field,
-                'before' => self::present($field, $before[$field] ?? null),
-                'after' => self::present($field, $after[$field] ?? null),
+                'before' => self::present($field, $before[$field] ?? null, $references[$field] ?? []),
+                'after' => self::present($field, $after[$field] ?? null, $references[$field] ?? []),
             ];
         }
 
@@ -106,12 +136,22 @@ class Activity extends Model
         static::deleting(fn (): never => throw ImmutableActivity::cannot('delete'));
     }
 
-    private static function present(string $field, mixed $value): string
+    /**
+     * @param  array<int, string>  $names
+     */
+    private static function present(string $field, mixed $value, array $names = []): string
     {
+        $enum = self::ENUM_FIELDS[$field] ?? null;
+
         return match (true) {
             $value === null || $value === '' => '—',
             is_bool($value) => $value ? 'Sim' : 'Não',
             str_ends_with($field, '_cents') && is_numeric($value) => Money::fromCents((int) $value)->format(),
+            $enum !== null && is_string($value) && $enum::tryFrom($value) !== null => $enum::from($value)->label(),
+            in_array($field, self::REFERENCES, true) && is_numeric($value) => $names[(int) $value] ?? '#'.$value.' (removido)',
+            $field === 'cnpj' && is_string($value) => Cnpj::tryFrom($value)?->formatted() ?? $value,
+            str_ends_with($field, '_at') && is_string($value) => LocalTime::dateTime($value),
+            str_ends_with($field, '_on') && is_string($value) => LocalTime::calendarDate($value),
             is_scalar($value) => (string) $value,
             default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
         };

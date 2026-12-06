@@ -25,7 +25,7 @@
             <tbody>
                 @foreach ($imports as $import)
                     <tr wire:key="import-{{ $import->id }}">
-                        <td>{{ $import->file_name }}<br><small>{{ $import->created_at->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }}</small></td>
+                        <td>{{ $import->file_name }}<br><small>{{ \App\Support\LocalTime::dateTime($import->created_at) }}</small></td>
                         <td>{{ $import->user?->name ?? '—' }}</td>
                         <td>{{ $import->status->label() }}</td>
                         <td>

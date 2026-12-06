@@ -115,7 +115,7 @@
                 <tbody>
                     @foreach ($movements as $movement)
                         <tr wire:key="movement-{{ $movement->id }}">
-                            <td>{{ $movement->created_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ \App\Support\LocalTime::dateTime($movement->created_at) }}</td>
                             <td>{{ $movement->type->label() }}</td>
                             <td>{{ $movement->product->name }}</td>
                             <td>{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>

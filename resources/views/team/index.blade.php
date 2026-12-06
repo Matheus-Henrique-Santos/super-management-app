@@ -74,7 +74,7 @@
                             <td>{{ $invitation->email }}</td>
                             <td>{{ $invitation->role->label() }}</td>
                             <td>{{ $invitation->invitedBy?->name ?? '—' }}</td>
-                            <td>{{ $invitation->expires_at->format('d/m/Y H:i') }}</td>
+                            <td>{{ \App\Support\LocalTime::dateTime($invitation->expires_at) }}</td>
                             @if ($canManage)
                                 <td>
                                     <form action="{{ route('team.invitations.destroy', $invitation) }}" method="post">

@@ -42,8 +42,8 @@
                                 </ul>
                             </td>
                             <td>{{ $token->tokenable?->name ?? '—' }}</td>
-                            <td>{{ $token->last_used_at?->format('d/m/Y H:i') ?? 'Nunca' }}</td>
-                            <td>{{ $token->expires_at?->format('d/m/Y') ?? 'Não expira' }}</td>
+                            <td>{{ \App\Support\LocalTime::dateTime($token->last_used_at, 'Nunca') }}</td>
+                            <td>{{ \App\Support\LocalTime::dateTime($token->expires_at, 'Não expira') }}</td>
                             <td>
                                 <form action="{{ route('team.tokens.destroy', $token) }}" method="post">
                                     @csrf

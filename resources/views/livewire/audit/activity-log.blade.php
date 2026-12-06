@@ -37,14 +37,14 @@
             <tbody>
                 @foreach ($activities as $activity)
                     <tr wire:key="activity-{{ $activity->id }}">
-                        <td>{{ $activity->created_at->timezone(\App\Livewire\Audit\ActivityLog::TIMEZONE)->format('d/m/Y H:i') }}</td>
+                        <td>{{ \App\Support\LocalTime::dateTime($activity->created_at) }}</td>
                         <td>{{ $activity->actorName() }}</td>
                         <td>
                             {{ $activity->action->label() }} {{ mb_strtolower($activity->subject_type->label()) }}
                             <br><small>{{ $activity->subject_label }}</small>
                         </td>
                         <td>
-                            @php($fields = $activity->changedFields())
+                            @php($fields = $activity->changedFields($references))
                             @if ($fields === [])
                                 —
                             @else

@@ -9,10 +9,10 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Panel\DashboardMetrics;
+use App\Support\LocalTime;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
@@ -33,7 +33,7 @@ class DashboardController extends Controller
 
         return view('panel.dashboard', [
             'tenant' => $tenant,
-            'metrics' => $metrics->for($tenant->id, Carbon::today('America/Sao_Paulo')),
+            'metrics' => $metrics->for($tenant->id, LocalTime::today()),
             'teamSize' => $tenant->users()->count(),
             'supplierCount' => Supplier::query()->count(),
             'productCount' => Product::query()->count(),

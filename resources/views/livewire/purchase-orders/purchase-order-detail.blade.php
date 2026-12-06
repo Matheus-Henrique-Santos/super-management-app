@@ -10,16 +10,16 @@
         Situação: <strong>{{ $order->status->label() }}</strong><br>
         Fornecedor: {{ $order->supplier->displayName() }} (CNPJ {{ $order->supplier->cnpj->formatted() }})<br>
         Entrega em: {{ $order->warehouse->label() }}<br>
-        Previsão: {{ $order->expected_on?->format('d/m/Y') ?? '—' }}<br>
-        Criado por: {{ $order->creator?->name ?? '—' }} em {{ $order->created_at->format('d/m/Y H:i') }}
+        Previsão: {{ \App\Support\LocalTime::calendarDate($order->expected_on) }}<br>
+        Criado por: {{ $order->creator?->name ?? '—' }} em {{ \App\Support\LocalTime::dateTime($order->created_at) }}
         @if ($order->submitted_at)
-            <br>Enviado em: {{ $order->submitted_at->format('d/m/Y H:i') }}
+            <br>Enviado em: {{ \App\Support\LocalTime::dateTime($order->submitted_at) }}
         @endif
         @if ($order->received_at)
-            <br>Recebido em: {{ $order->received_at->format('d/m/Y H:i') }}
+            <br>Recebido em: {{ \App\Support\LocalTime::dateTime($order->received_at) }}
         @endif
         @if ($order->cancelled_at)
-            <br>Cancelado em: {{ $order->cancelled_at->format('d/m/Y H:i') }}
+            <br>Cancelado em: {{ \App\Support\LocalTime::dateTime($order->cancelled_at) }}
         @endif
     </p>
 
@@ -94,7 +94,7 @@
             <tbody>
                 @foreach ($order->receipts as $receipt)
                     <tr wire:key="receipt-{{ $receipt->id }}">
-                        <td>{{ $receipt->created_at->format('d/m/Y H:i') }}</td>
+                        <td>{{ \App\Support\LocalTime::dateTime($receipt->created_at) }}</td>
                         <td>{{ $receipt->items->count() }}</td>
                         <td>{{ $receipt->items->sum('quantity') }}</td>
                         <td>{{ $receipt->user?->name ?? '—' }}</td>
