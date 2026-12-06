@@ -17,6 +17,8 @@
             </select>
 
             <input type="search" wire:model.live.debounce.300ms="search" placeholder="Buscar por nome ou SKU" aria-label="Buscar produto" class="borda-preta">
+
+            <span class="carregando" wire:loading role="status">Atualizando…</span>
         </div>
 
         @if (session('stock-status'))
@@ -28,29 +30,29 @@
         <div class="form-autenticacao">
             <form wire:submit="record" novalidate>
                 <label for="movement-operation">Operação</label>
-                <select id="movement-operation" wire:model.live="form.operation" class="borda-preta">
+                <select @invalid('form.operation') id="movement-operation" wire:model.live="form.operation" class="borda-preta">
                     @foreach ($operations as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
-                @error('form.operation') <span class="erro-campo">{{ $message }}</span> @enderror
+                @error('form.operation') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.operation') }}">{{ $message }}</span> @enderror
 
                 <label for="movement-product">Produto</label>
-                <select id="movement-product" wire:model="form.productId" class="borda-preta">
+                <select @invalid('form.productId') id="movement-product" wire:model="form.productId" class="borda-preta">
                     <option value="">—</option>
                     @foreach ($formProducts as $option)
                         <option value="{{ $option->id }}">{{ $option->sku }} — {{ $option->name }} ({{ $option->unit->value }})</option>
                     @endforeach
                 </select>
-                @error('form.productId') <span class="erro-campo">{{ $message }}</span> @enderror
+                @error('form.productId') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.productId') }}">{{ $message }}</span> @enderror
 
                 <label for="movement-quantity">{{ $form->operation === 'adjustment' ? 'Quantidade contada' : 'Quantidade' }}</label>
-                <input id="movement-quantity" type="number" min="0" step="1" wire:model="form.quantity" class="borda-preta">
-                @error('form.quantity') <span class="erro-campo">{{ $message }}</span> @enderror
+                <input @invalid('form.quantity') id="movement-quantity" type="number" min="0" step="1" wire:model="form.quantity" class="borda-preta">
+                @error('form.quantity') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.quantity') }}">{{ $message }}</span> @enderror
 
                 @if ($form->operation === 'transfer')
                     <label for="movement-target">Filial de destino</label>
-                    <select id="movement-target" wire:model="form.targetWarehouseId" class="borda-preta">
+                    <select @invalid('form.targetWarehouseId') id="movement-target" wire:model="form.targetWarehouseId" class="borda-preta">
                         <option value="">—</option>
                         @foreach ($warehouses as $option)
                             @if ($option->id !== $warehouse->id)
@@ -58,12 +60,12 @@
                             @endif
                         @endforeach
                     </select>
-                    @error('form.targetWarehouseId') <span class="erro-campo">{{ $message }}</span> @enderror
+                    @error('form.targetWarehouseId') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.targetWarehouseId') }}">{{ $message }}</span> @enderror
                 @endif
 
                 <label for="movement-reason">Motivo{{ $form->operation === 'adjustment' ? '' : ' (opcional)' }}</label>
-                <input id="movement-reason" type="text" wire:model="form.reason" class="borda-preta" maxlength="255" placeholder="Ex.: NF 1234, consumo interno, inventário">
-                @error('form.reason') <span class="erro-campo">{{ $message }}</span> @enderror
+                <input @invalid('form.reason') id="movement-reason" type="text" wire:model="form.reason" class="borda-preta" maxlength="255" placeholder="Ex.: NF 1234, consumo interno, inventário">
+                @error('form.reason') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.reason') }}">{{ $message }}</span> @enderror
 
                 <button type="submit" class="borda-preta" wire:loading.attr="disabled">REGISTRAR</button>
             </form>
@@ -74,7 +76,7 @@
         @if ($products === null || $products->isEmpty())
             <p>{{ $search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.' }}</p>
         @else
-            <table class="tabela-equipe">
+            <table wire:loading.class="lista-carregando" class="tabela-equipe">
                 <thead>
                     <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mín./máx.</th><th>Situação</th></tr>
                 </thead>

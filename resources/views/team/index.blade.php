@@ -51,7 +51,7 @@
                                 <form action="{{ route('team.members.destroy', $member) }}" method="post">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit">Remover</button>
+                                    <button type="submit" class="botao-perigo" data-confirm="Remover {{ $member->name }} da equipe? O acesso é cortado na hora.">Remover</button>
                                 </form>
                             </td>
                         @endif
@@ -80,7 +80,7 @@
                                     <form action="{{ route('team.invitations.destroy', $invitation) }}" method="post">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit">Cancelar</button>
+                                        <button type="submit" class="botao-perigo" data-confirm="Cancelar o convite para {{ $invitation->email }}?">Cancelar convite</button>
                                     </form>
                                 </td>
                             @endif
@@ -96,15 +96,17 @@
                 <form action="{{ route('team.invitations.store') }}" method="post" novalidate>
                     @csrf
 
-                    <input name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" class="borda-preta" autocomplete="off">
-                    @error('email') <span class="erro-campo">{{ $message }}</span> @enderror
+                    <label for="invite-email">E-mail</label>
+                    <input @invalid('email') id="invite-email" name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" class="borda-preta" autocomplete="off">
+                    @error('email') <span class="erro-campo" id="{{ \App\Support\FieldError::id('email') }}">{{ $message }}</span> @enderror
 
-                    <select name="role" class="borda-preta" aria-label="Papel">
+                    <label for="invite-role">Papel</label>
+                    <select @invalid('role') id="invite-role" name="role" class="borda-preta">
                         @foreach ($roles as $value => $label)
                             <option value="{{ $value }}" @selected(old('role', 'operator') === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
-                    @error('role') <span class="erro-campo">{{ $message }}</span> @enderror
+                    @error('role') <span class="erro-campo" id="{{ \App\Support\FieldError::id('role') }}">{{ $message }}</span> @enderror
 
                     <button type="submit" class="borda-preta">ENVIAR CONVITE</button>
                 </form>

@@ -7,8 +7,8 @@
         </p>
 
         <label for="import-file">Arquivo CSV</label>
-        <input id="import-file" type="file" wire:model="file" accept=".csv,text/csv" class="borda-preta">
-        @error('file') <span class="erro-campo">{{ $message }}</span> @enderror
+        <input @invalid('file') id="import-file" type="file" wire:model="file" accept=".csv,text/csv" class="borda-preta">
+        @error('file') <span class="erro-campo" id="{{ \App\Support\FieldError::id('file') }}">{{ $message }}</span> @enderror
 
         <button type="submit" class="botao" wire:loading.attr="disabled">Importar</button>
     </form>

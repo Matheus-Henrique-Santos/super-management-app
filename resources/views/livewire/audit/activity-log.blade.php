@@ -25,12 +25,14 @@
         <label>Até <input type="date" wire:model.live="until"></label>
 
         <button type="button" wire:click="clearFilters">Limpar filtros</button>
+
+        <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
     @if ($activities->isEmpty())
         <p>Nenhuma atividade encontrada.</p>
     @else
-        <table class="tabela-equipe tabela-auditoria">
+        <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-auditoria">
             <thead>
                 <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Alterações</th></tr>
             </thead>

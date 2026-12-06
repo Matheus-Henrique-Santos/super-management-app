@@ -2,7 +2,7 @@
     <div class="barra-filtros">
         <input type="search" wire:model.live.debounce.300ms="search" placeholder="Buscar por nome ou SKU" aria-label="Buscar produto" class="borda-preta">
 
-        <label>
+        <label class="opcao-marcavel">
             <input type="checkbox" wire:model.live="trashed"> Lixeira
         </label>
 
@@ -10,12 +10,14 @@
             <a href="{{ route('products.create') }}" class="botao">Novo produto</a>
             <a href="{{ route('products.import') }}" class="botao">Importar CSV</a>
         @endif
+
+        <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
     @if ($products->isEmpty())
         <p>{{ $trashed ? 'A lixeira está vazia.' : ($search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.') }}</p>
     @else
-        <table class="tabela-equipe">
+        <table wire:loading.class="lista-carregando" class="tabela-equipe">
             <thead>
                 <tr><th>SKU</th><th>Produto</th><th>Preço</th><th>Estoque mín./máx.</th><th>Fornecedores</th>@if ($canManage)<th>Ações</th>@endif</tr>
             </thead>
@@ -33,7 +35,7 @@
                                     <button type="button" wire:click="restore({{ $product->id }})">Restaurar</button>
                                 @else
                                     <a href="{{ route('products.edit', $product) }}">Editar</a>
-                                    <button type="button" wire:click="delete({{ $product->id }})" wire:confirm="Excluir {{ $product->name }}?">Excluir</button>
+                                    <button type="button" class="botao-perigo" wire:click="delete({{ $product->id }})" wire:confirm="Excluir {{ $product->name }}?">Excluir</button>
                                 @endif
                             </td>
                         @endif

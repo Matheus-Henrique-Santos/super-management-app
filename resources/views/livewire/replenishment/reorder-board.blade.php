@@ -13,13 +13,15 @@
                 <option value="{{ $warehouse->id }}">{{ $warehouse->code }} — {{ $warehouse->name }}</option>
             @endforeach
         </select>
+
+        <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
     @forelse ($groups as $group)
         <section class="grupo-reposicao" wire:key="group-{{ $group['warehouse']->id }}-{{ $group['supplier']?->id ?? 0 }}">
             <h2>{{ $group['warehouse']->code }} · {{ $group['supplier']?->displayName() ?? 'Sem fornecedor cadastrado' }}</h2>
 
-            <table class="tabela-equipe">
+            <table wire:loading.class="lista-carregando" class="tabela-equipe">
                 <thead>
                     <tr><th>Produto</th><th>Saldo</th><th>A caminho</th><th>Mínimo</th><th>Máximo</th><th>Sugerido</th><th>Custo unit.</th><th>Subtotal</th></tr>
                 </thead>

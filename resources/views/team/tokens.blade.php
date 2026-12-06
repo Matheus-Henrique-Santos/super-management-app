@@ -48,7 +48,7 @@
                                 <form action="{{ route('team.tokens.destroy', $token) }}" method="post">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit">Revogar</button>
+                                    <button type="submit" class="botao-perigo" data-confirm="Revogar o token {{ $token->name }}? As integrações que o usam param na hora.">Revogar</button>
                                 </form>
                             </td>
                         </tr>
@@ -62,28 +62,30 @@
             <form action="{{ route('team.tokens.store') }}" method="post" novalidate>
                 @csrf
 
-                <input name="name" type="text" placeholder="Nome (ex.: ERP da matriz)" value="{{ old('name') }}" class="borda-preta" maxlength="60" autocomplete="off">
-                @error('name') <span class="erro-campo">{{ $message }}</span> @enderror
+                <label for="token-name">Nome do token</label>
+                <input @invalid('name') id="token-name" name="name" type="text" placeholder="Nome (ex.: ERP da matriz)" value="{{ old('name') }}" class="borda-preta" maxlength="60" autocomplete="off">
+                @error('name') <span class="erro-campo" id="{{ \App\Support\FieldError::id('name') }}">{{ $message }}</span> @enderror
 
                 <fieldset>
                     <legend>Permissões</legend>
                     @foreach ($abilities as $value => $label)
-                        <label>
+                        <label class="opcao-marcavel">
                             <input type="checkbox" name="abilities[]" value="{{ $value }}" @checked(in_array($value, old('abilities', []), true))>
                             {{ $label }} <small>({{ $value }})</small>
                         </label>
                     @endforeach
                 </fieldset>
-                @error('abilities') <span class="erro-campo">{{ $message }}</span> @enderror
-                @error('abilities.*') <span class="erro-campo">{{ $message }}</span> @enderror
+                @error('abilities') <span class="erro-campo" id="{{ \App\Support\FieldError::id('abilities') }}">{{ $message }}</span> @enderror
+                @error('abilities.*') <span class="erro-campo" id="{{ \App\Support\FieldError::id('abilities.*') }}">{{ $message }}</span> @enderror
 
-                <select name="expires_in_days" class="borda-preta" aria-label="Validade">
+                <label for="token-expiry">Validade</label>
+                <select @invalid('expires_in_days') id="token-expiry" name="expires_in_days" class="borda-preta">
                     <option value="">Não expira</option>
                     @foreach ($expiryOptions as $days)
                         <option value="{{ $days }}" @selected((string) old('expires_in_days', '90') === (string) $days)>Expira em {{ $days }} dias</option>
                     @endforeach
                 </select>
-                @error('expires_in_days') <span class="erro-campo">{{ $message }}</span> @enderror
+                @error('expires_in_days') <span class="erro-campo" id="{{ \App\Support\FieldError::id('expires_in_days') }}">{{ $message }}</span> @enderror
 
                 <button type="submit" class="borda-preta">CRIAR TOKEN</button>
             </form>

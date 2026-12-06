@@ -16,12 +16,14 @@
         @if ($canCreate)
             <a href="{{ route('purchase-orders.create') }}" class="borda-preta">Novo pedido</a>
         @endif
+
+        <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
     @if ($orders->isEmpty())
         <p>Nenhum pedido nesta situação.</p>
     @else
-        <table class="tabela-equipe">
+        <table wire:loading.class="lista-carregando" class="tabela-equipe">
             <thead>
                 <tr><th>Pedido</th><th>Fornecedor</th><th>Entrega em</th><th>Previsão</th><th>Total</th><th>Situação</th></tr>
             </thead>

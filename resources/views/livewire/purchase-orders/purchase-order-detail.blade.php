@@ -33,7 +33,7 @@
                 <button type="button" wire:click="submit" class="borda-preta" wire:loading.attr="disabled">Enviar ao fornecedor</button>
             @endif
             @if ($canCancel)
-                <button type="button" wire:click="cancel" wire:confirm="Cancelar o pedido {{ $order->code() }}? O que já foi recebido continua no estoque." class="borda-preta">Cancelar pedido</button>
+                <button type="button" wire:click="cancel" wire:confirm="Cancelar o pedido {{ $order->code() }}? O que já foi recebido continua no estoque." class="borda-preta botao-perigo">Cancelar pedido</button>
             @endif
         </div>
     @endif
@@ -61,8 +61,8 @@
                         @if ($canReceive)
                             <td>
                                 @if ($item->pendingQuantity() > 0)
-                                    <input type="text" inputmode="numeric" wire:model="quantities.{{ $item->id }}" class="borda-preta" aria-label="Quantidade recebida de {{ $item->product->name }}" placeholder="0">
-                                    @error("quantities.{$item->id}") <span class="erro-campo">{{ $message }}</span> @enderror
+                                    <input @invalid("quantities.{$item->id}") type="text" inputmode="numeric" wire:model="quantities.{{ $item->id }}" class="borda-preta" aria-label="Quantidade recebida de {{ $item->product->name }}" placeholder="0">
+                                    @error("quantities.{$item->id}") <span class="erro-campo" id="{{ \App\Support\FieldError::id("quantities.{$item->id}") }}">{{ $message }}</span> @enderror
                                 @else
                                     Completo
                                 @endif
@@ -77,7 +77,7 @@
         </table>
 
         @if ($canReceive)
-            @error('quantities') <span class="erro-campo">{{ $message }}</span> @enderror
+            @error('quantities') <span class="erro-campo" id="{{ \App\Support\FieldError::id('quantities') }}">{{ $message }}</span> @enderror
             <button type="submit" class="borda-preta" wire:loading.attr="disabled">REGISTRAR RECEBIMENTO</button>
         @endif
     </form>

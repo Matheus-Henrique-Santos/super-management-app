@@ -41,14 +41,15 @@ input, select, textarea, button {
     border: solid 1px #333;
 }
 
+/* Colours below keep white text at WCAG AA (4.5:1) or better. */
 button {
-    background-color: #7ab829;
+    background-color: #4a7a14;
     cursor: pointer;
     color: #fff;
 }
 
 button:hover {
-    background-color: #6ea22c;
+    background-color: #3f6b10;
 }
 
 ::placeholder {
@@ -101,7 +102,7 @@ button:hover {
 }
 
 .menu a:hover {
-    color: #268fd0;
+    color: #1a6496;
 }
 
 .conteudo-destaque {
@@ -112,14 +113,14 @@ button:hover {
 
 .esquerda {
     float:left;
-    background-color: #268fd0;
+    background-color: #1a6496;
     width: 60%;
     height: 100%;
 }
 
 .direita {
     float:right;
-    background-color: #2a9ee2;
+    background-color: #1b72ab;
     width: 40%;
     height: 100%;
 }
@@ -155,7 +156,7 @@ button:hover {
 
 .titulo-pagina {
     padding: 100px 0px 60px 0px;
-    background-color: #2a9ee2;
+    background-color: #1b72ab;
     text-align: center;
 }
 
@@ -244,7 +245,7 @@ button:hover {
 }
 
 .form-sair button:hover {
-    color: #268fd0;
+    color: #1a6496;
 }
 
 .alerta-erro {
@@ -285,7 +286,7 @@ button:hover {
 }
 
 .botao {
-    background-color: #268fd0;
+    background-color: #1a6496;
     color: #fff;
     padding: 6px 12px;
     text-decoration: none;
@@ -466,4 +467,65 @@ button:hover {
         max-width: 100%;
         overflow-x: auto;
     }
+}
+
+/* Where am I: the current section in the menu. */
+.menu a[aria-current="page"] {
+    color: #1a6496;
+    font-weight: bold;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Keyboard focus is always visible. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #1a6496;
+    outline-offset: 2px;
+}
+
+/* Fields with a validation error. */
+[aria-invalid="true"] {
+    border-color: #c62828;
+}
+
+/* Destructive actions (remove member, revoke token, cancel invitation). */
+.botao-perigo {
+    background-color: #b3261e;
+    color: #fff;
+}
+
+.botao-perigo:hover {
+    background-color: #8c1d18;
+}
+
+/* Checkboxes and radios sit next to their text instead of taking the full width. */
+input[type="checkbox"],
+input[type="radio"] {
+    width: auto;
+    margin: 0;
+    flex: none;
+}
+
+.opcao-marcavel,
+.form-autenticacao .opcao-marcavel,
+.form-autenticacao .lembrar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+}
+
+/* Shown by wire:loading while a search or filter refreshes the list. */
+.carregando {
+    color: #555;
+    font-size: 13px;
+}
+
+.lista-carregando {
+    opacity: .55;
+    transition: opacity .15s;
 }

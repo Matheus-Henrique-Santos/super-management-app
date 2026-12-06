@@ -9,6 +9,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Receipts, issues and transfers are open to every role; correcting a balance is not.
         Gate::define('adjust-stock', fn (User $user): bool => $user->role->canAdjustStock());
+
+        // @invalid('form.name') on a field: aria-invalid + aria-describedby pointing to its error.
+        Blade::directive('invalid', fn (string $key): string => "<?php echo \\App\\Support\\FieldError::attributes({$key}, \$errors ?? null); ?>");
 
         Route::pattern('invitation', '[0-9]+');
         Route::pattern('member', '[0-9]+');

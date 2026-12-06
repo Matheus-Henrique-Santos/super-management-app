@@ -15,15 +15,19 @@
             <form action="{{ $action }}" method="post" novalidate>
                 @csrf
 
-                <input type="email" value="{{ $invitation->email }}" class="borda-preta" disabled aria-label="E-mail">
+                <label for="invite-email">E-mail</label>
+                <input id="invite-email" type="email" value="{{ $invitation->email }}" class="borda-preta" disabled>
 
-                <input name="name" type="text" placeholder="Seu nome" value="{{ old('name') }}" class="borda-preta" autocomplete="name" autofocus>
-                @error('name') <span class="erro-campo">{{ $message }}</span> @enderror
+                <label for="invite-name">Seu nome</label>
+                <input @invalid('name') id="invite-name" name="name" type="text" placeholder="Seu nome" value="{{ old('name') }}" class="borda-preta" autocomplete="name" autofocus>
+                @error('name') <span class="erro-campo" id="{{ \App\Support\FieldError::id('name') }}">{{ $message }}</span> @enderror
 
-                <input name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="new-password">
-                @error('password') <span class="erro-campo">{{ $message }}</span> @enderror
+                <label for="invite-password">Senha</label>
+                <input @invalid('password') id="invite-password" name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="new-password">
+                @error('password') <span class="erro-campo" id="{{ \App\Support\FieldError::id('password') }}">{{ $message }}</span> @enderror
 
-                <input name="password_confirmation" type="password" placeholder="Confirme a senha" class="borda-preta" autocomplete="new-password">
+                <label for="invite-password-confirmation">Confirme a senha</label>
+                <input id="invite-password-confirmation" name="password_confirmation" type="password" placeholder="Confirme a senha" class="borda-preta" autocomplete="new-password">
 
                 <button type="submit" class="borda-preta">ACEITAR CONVITE</button>
             </form>

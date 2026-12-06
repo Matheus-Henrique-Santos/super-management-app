@@ -2,19 +2,21 @@
     <div class="barra-filtros">
         <input type="search" wire:model.live.debounce.300ms="search" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar fornecedor" class="borda-preta">
 
-        <label>
+        <label class="opcao-marcavel">
             <input type="checkbox" wire:model.live="trashed"> Lixeira
         </label>
 
         @if ($canManage)
             <a href="{{ route('suppliers.create') }}" class="botao">Novo fornecedor</a>
         @endif
+
+        <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
     @if ($suppliers->isEmpty())
         <p>{{ $trashed ? 'A lixeira está vazia.' : ($search !== '' ? 'Nenhum fornecedor encontrado.' : 'Nenhum fornecedor cadastrado ainda.') }}</p>
     @else
-        <table class="tabela-equipe">
+        <table wire:loading.class="lista-carregando" class="tabela-equipe">
             <thead>
                 <tr><th>Fornecedor</th><th>CNPJ</th><th>Contato</th><th>Cidade/UF</th>@if ($canManage)<th>Ações</th>@endif</tr>
             </thead>
@@ -36,7 +38,7 @@
                                     <button type="button" wire:click="restore({{ $supplier->id }})">Restaurar</button>
                                 @else
                                     <a href="{{ route('suppliers.edit', $supplier) }}">Editar</a>
-                                    <button type="button" wire:click="delete({{ $supplier->id }})" wire:confirm="Excluir {{ $supplier->displayName() }}?">Excluir</button>
+                                    <button type="button" class="botao-perigo" wire:click="delete({{ $supplier->id }})" wire:confirm="Excluir {{ $supplier->displayName() }}?">Excluir</button>
                                 @endif
                             </td>
                         @endif

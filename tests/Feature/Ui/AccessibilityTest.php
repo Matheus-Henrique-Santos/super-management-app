@@ -1,0 +1,91 @@
+<?php
+
+use App\Livewire\Suppliers\SupplierEditor;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Support\FieldError;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->tenant = Tenant::factory()->create();
+    $this->owner = User::factory()->for($this->tenant)->owner()->create(['name' => "Olga D'Ávila"]);
+});
+
+it('builds stable error ids from validation keys', function () {
+    expect(FieldError::id('form.name'))->toBe('erro-form-name')
+        ->and(FieldError::id('form.lines.0.quantity'))->toBe('erro-form-lines-0-quantity')
+        ->and(FieldError::id('abilities.*'))->toBe('erro-abilities');
+});
+
+it('ties every field error in the views to an id the field points to', function () {
+    $problems = [];
+
+    foreach (File::allFiles(resource_path('views')) as $file) {
+        $view = $file->getContents();
+
+        foreach (preg_split('/\R/', $view) as $number => $line) {
+            if (str_contains($line, 'class="erro-campo"') && ! str_contains($line, 'FieldError::id(')) {
+                $problems[] = $file->getRelativePathname().':'.($number + 1).' error message without id';
+            }
+        }
+
+        preg_match_all('/@invalid\((.+?)\)(?=[\s>])/', $view, $fields);
+
+        foreach ($fields[1] as $key) {
+            if (! str_contains($view, "FieldError::id({$key})")) {
+                $problems[] = $file->getRelativePathname()." field {$key} points to a missing error";
+            }
+        }
+    }
+
+    expect($problems)->toBe([]);
+});
+
+it('marks the login field invalid and links it to its message', function () {
+    $this->followingRedirects()
+        ->from(route('login'))
+        ->post(route('login.store'), ['login' => 'ninguem@example.com', 'password' => 'errada'])
+        ->assertOk()
+        ->assertSee('<label for="login">E-mail ou usuário</label>', escape: false)
+        ->assertSee('aria-invalid="true" aria-describedby="erro-login"', escape: false)
+        ->assertSee('id="erro-login"', escape: false);
+});
+
+it('leaves valid fields without aria-invalid', function () {
+    $this->get(route('login'))->assertOk()->assertDontSee('aria-invalid', escape: false);
+});
+
+it('marks invalid fields in Livewire forms', function () {
+    Livewire::actingAs($this->owner)->test(SupplierEditor::class)
+        ->set('form.name', '')
+        ->call('save')
+        ->assertHasErrors('form.name')
+        ->assertSeeHtml('aria-invalid="true" aria-describedby="erro-form-name"')
+        ->assertSeeHtml('id="erro-form-name"');
+});
+
+it('shows the current section in the menu', function () {
+    $this->actingAs($this->owner)->get(route('products.index'))
+        ->assertOk()
+        ->assertSee('<nav class="menu" aria-label="Menu principal">', escape: false)
+        ->assertSee('href="'.route('products.index').'" aria-current="page"', escape: false)
+        ->assertDontSee('href="'.route('dashboard').'" aria-current="page"', escape: false);
+
+    $this->actingAs($this->owner)->get(route('team.tokens.index'))
+        ->assertSee('href="'.route('team.index').'" aria-current="page"', escape: false);
+});
+
+it('asks before destructive team actions without putting names in scripts', function () {
+    $member = User::factory()->for($this->tenant)->operator()->create(['name' => "Rui');alert('x"]);
+
+    $this->actingAs($this->owner)->get(route('team.index'))
+        ->assertOk()
+        ->assertSee('class="botao-perigo" data-confirm="Remover Rui&#039;);alert(&#039;x da equipe?', escape: false)
+        ->assertDontSee('onclick', escape: false);
+
+    $this->actingAs($this->owner)->get(route('team.tokens.index'))
+        ->assertOk()
+        ->assertSee('<label for="token-name">Nome do token</label>', escape: false)
+        ->assertSee('<label for="token-expiry">Validade</label>', escape: false);
+});
