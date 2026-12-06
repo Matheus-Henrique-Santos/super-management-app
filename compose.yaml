@@ -87,7 +87,7 @@ services:
       retries: 10
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.27.0
     restart: unless-stopped
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8035}:8025"
