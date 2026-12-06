@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -282,4 +283,22 @@ it('counts the open orders on the dashboard', function () {
     screenOrder($this, submit: false);
 
     $this->get(route('dashboard'))->assertOk()->assertSeeInOrder(['Pedidos aguardando entrega', '1']);
+});
+
+it('accepts today in Brasília as the forecast, also late at night', function () {
+    // 22:30 in Brasília is already 01:30 of the next day in UTC.
+    $this->travelTo(Carbon::parse('2026-03-10 22:30', 'America/Sao_Paulo'));
+
+    $fill = fn (string $day) => Livewire::test(PurchaseOrderEditor::class)
+        ->set('form.supplierId', (string) $this->supplier->id)
+        ->set('form.warehouseId', (string) $this->warehouse->id)
+        ->set('form.lines.0.productId', (string) $this->caixa->id)
+        ->set('form.lines.0.quantity', '5')
+        ->set('form.expectedOn', $day)
+        ->call('save');
+
+    $fill('2026-03-09')->assertHasErrors(['form.expectedOn']);
+    $fill('2026-03-10')->assertHasNoErrors();
+
+    expect(PurchaseOrder::query()->sole()->expected_on->toDateString())->toBe('2026-03-10');
 });

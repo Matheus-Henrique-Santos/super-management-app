@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -335,5 +336,27 @@ describe('purchase orders', function () {
                 'items' => [['product_id' => $this->caixa->id, 'quantity' => 1]],
             ])
             ->assertForbidden();
+    });
+});
+
+describe('delivery forecast', function () {
+    it('takes today in Brasília as the earliest forecast, also late at night', function () {
+        // 22:30 in Brasília is already 01:30 of the next day in UTC.
+        $this->travelTo(Carbon::parse('2026-03-10 22:30', 'America/Sao_Paulo'));
+        $token = apiTokenFor($this->owner, ['purchasing:write']);
+        $payload = fn (string $day) => [
+            'supplier_id' => $this->supplier->id,
+            'warehouse_id' => $this->matriz->id,
+            'expected_on' => $day,
+            'items' => [['product_id' => $this->caixa->id, 'quantity' => 1]],
+        ];
+
+        $this->withToken($token)->postJson('/api/v1/purchase-orders', $payload('2026-03-10'))
+            ->assertCreated()
+            ->assertJsonPath('data.expected_on', '2026-03-10');
+
+        $this->withToken($token)->postJson('/api/v1/purchase-orders', $payload('2026-03-09'))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('expected_on');
     });
 });

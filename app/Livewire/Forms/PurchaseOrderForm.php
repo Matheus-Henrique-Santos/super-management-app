@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Rules\SupplierCostAvailable;
 use App\Rules\ValidMoney;
+use App\Support\LocalTime;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Support\Carbon;
@@ -94,7 +95,7 @@ class PurchaseOrderForm extends Form
         return [
             'supplierId' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at')],
             'warehouseId' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenantId)],
-            'expectedOn' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'expectedOn' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today()->toDateString()],
             'notes' => ['nullable', 'string', 'max:1000'],
             'lines' => ['required', 'array', 'min:1', 'max:'.self::MAX_LINES],
             'lines.*.productId' => [

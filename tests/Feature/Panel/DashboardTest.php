@@ -167,3 +167,17 @@ it('runs the same number of queries however big the catalog is', function () {
 
     expect($queriesFor())->toBe($small);
 });
+
+it('counts an order due today as on time until midnight in Brasília', function () {
+    dashboardFixture($this);
+    $create = app(CreatePurchaseOrder::class);
+    $submit = app(SubmitPurchaseOrder::class);
+
+    // 22:30 in Brasília is already 01:30 of the next day in UTC.
+    $this->travelTo(Carbon::parse('2026-03-10 22:30', 'America/Sao_Paulo'));
+
+    $submit->handle($create->handle($this->barato, $this->matriz, [['product' => $this->caixa, 'quantity' => 1]], expectedOn: Carbon::parse('2026-03-10')));
+    $submit->handle($create->handle($this->barato, $this->loja, [['product' => $this->fita, 'quantity' => 1]], expectedOn: Carbon::parse('2026-03-09')));
+
+    expect(app(DashboardMetrics::class)->for($this->tenant->id)->overdueOrders)->toBe(1);
+});

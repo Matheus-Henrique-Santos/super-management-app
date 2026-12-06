@@ -3,6 +3,7 @@
 namespace App\Panel;
 
 use App\Enums\PurchaseOrderStatus;
+use App\Support\LocalTime;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ final class DashboardMetrics
     {
         $stock = $this->stock($tenantId);
         $shortages = $this->shortages($tenantId);
-        $orders = $this->openOrders($tenantId, ($today ?? Carbon::today())->toDateString());
+        $orders = $this->openOrders($tenantId, ($today ?? LocalTime::today())->toDateString());
 
         return new DashboardSnapshot(
             stockValue: Money::fromCents((int) $stock->value_cents),

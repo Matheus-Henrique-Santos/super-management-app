@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api;
 
 use App\Models\PurchaseOrder;
 use App\Rules\SupplierCostAvailable;
+use App\Support\LocalTime;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,7 +36,7 @@ class StorePurchaseOrderRequest extends FormRequest
         $rules = [
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at')],
             'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->where('tenant_id', $tenantId)],
-            'expected_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'expected_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today()->toDateString()],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:'.self::MAX_LINES],
             'items.*' => ['required', 'array:product_id,quantity,unit_cost_cents'],
