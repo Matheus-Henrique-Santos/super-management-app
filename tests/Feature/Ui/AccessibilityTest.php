@@ -66,14 +66,20 @@ it('marks invalid fields in Livewire forms', function () {
 });
 
 it('shows the current section in the menu', function () {
-    $this->actingAs($this->owner)->get(route('products.index'))
+    $current = fn (string $url): string => '#href="'.preg_quote($url, '#').'"\s+aria-current="page"#';
+
+    $products = $this->actingAs($this->owner)->get(route('products.index'))
         ->assertOk()
         ->assertSee('<nav class="menu" aria-label="Menu principal">', escape: false)
-        ->assertSee('href="'.route('products.index').'" aria-current="page"', escape: false)
-        ->assertDontSee('href="'.route('dashboard').'" aria-current="page"', escape: false);
+        ->getContent();
 
-    $this->actingAs($this->owner)->get(route('team.tokens.index'))
-        ->assertSee('href="'.route('team.index').'" aria-current="page"', escape: false);
+    expect($products)->toMatch($current(route('products.index')))
+        ->not->toMatch($current(route('dashboard')))
+        ->and(substr_count($products, 'aria-current="page"'))->toBe(1);
+
+    $tokens = $this->actingAs($this->owner)->get(route('team.tokens.index'))->assertOk()->getContent();
+
+    expect($tokens)->toMatch($current(route('team.index')));
 });
 
 it('asks before destructive team actions without putting names in scripts', function () {
