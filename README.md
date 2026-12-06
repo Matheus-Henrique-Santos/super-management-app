@@ -44,12 +44,18 @@ cd super-management-app
 
 Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando, criam o `.env` a partir do `.env.example`, sobem a stack, esperam o healthcheck e mostram a URL e o login. No WSL, clone o projeto dentro do sistema de arquivos do Linux (ex.: `~/projetos`), não em `/mnt/c`, para o Docker não ficar lento.
 
-- App em <http://localhost:8000>.
-- E-mails (convites, alertas de reposição) no Mailpit: <http://localhost:8025>.
-- Token para a API: `docker compose exec app php artisan api:token matheus@supergestao.test --ability=catalog:read --ability=stock:read`.
-- Parar: `docker compose down` (apagar o banco: `docker compose down -v`).
+| O quê | Onde |
+|---|---|
+| App | <http://localhost:8010> |
+| Login | **`Matheus`** / **`123`** (ou `gestor@example.com` / `password`) |
+| E-mails (convites, alertas de reposição) | <http://localhost:8035> (Mailpit) |
+| Parar | `docker compose down` (apagar o banco: `docker compose down -v`) |
 
-Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local, e as portas ficam presas a `127.0.0.1` (outra porta: `APP_PORT=8080 MAILPIT_PORT=8026 docker compose up -d`). Em produção o seeder não cria a empresa demo nem o `gestor@example.com`; atrás de proxy reverso, informe os IPs em `TRUSTED_PROXIES` para os limites de tentativa usarem o IP real do cliente.
+Cada projeto do portfólio tem portas próprias, para rodarem juntos na mesma máquina: Super Gestão 8010 (e-mails 8035), Meus Gastos 8020 (8045), Torque 8030 (8055) e ZenFisio 8040/8041 (8065). Para mudar, edite `APP_PORT` e `MAILPIT_PORT` no `.env`; os scripts avisam se a porta já estiver em uso. As portas ficam presas a `127.0.0.1` e o PostgreSQL não é publicado.
+
+- Token para a API: `docker compose exec app php artisan api:token matheus@supergestao.test --ability=catalog:read --ability=stock:read`.
+
+Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local. Em produção o seeder não cria a empresa demo nem o `gestor@example.com`; atrás de proxy reverso, informe os IPs em `TRUSTED_PROXIES` para os limites de tentativa usarem o IP real do cliente.
 
 ### Sem Docker
 
@@ -74,7 +80,7 @@ Testes de ponta a ponta (Playwright) rodam contra a stack Docker já de pé: log
 
 ```bash
 cd e2e && npm ci && npx playwright install chromium
-npx playwright test          # BASE_URL=http://localhost:8000 por padrão
+npx playwright test          # BASE_URL=http://localhost:8010 por padrão
 ```
 
 ## Arquitetura
@@ -238,7 +244,7 @@ Para integrações (ERP, planilhas, scripts). Contrato em [`docs/openapi.json`](
 | `POST /api/v1/purchase-orders` — cria **rascunho** | `purchasing:write` |
 
 ```bash
-curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/v1/stock-levels?below_minimum=1"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8010/api/v1/stock-levels?below_minimum=1"
 ```
 
 - **Tokens Sanctum com permissões explícitas**, nunca o curinga `*`; validade opcional (30, 90 ou 365 dias). O segredo aparece uma única vez e o banco guarda só o SHA-256; o prefixo `sg_` permite que scanners de segredo reconheçam um token vazado.

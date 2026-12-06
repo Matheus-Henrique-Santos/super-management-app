@@ -98,6 +98,49 @@ jobs:
       - name: Run tests
         run: php artisan test
 
+  scripts:
+    name: Dev scripts (bash + PowerShell)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Syntax and ShellCheck
+        run: |
+          bash -n dev.sh
+          shellcheck dev.sh
+          pwsh -NoProfile -Command '
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile("$PWD/dev.ps1", [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $errors | ForEach-Object { Write-Host $_ }; exit 1 }'
+
+      - name: Both scripts refuse a busy port and honour .env
+        run: |
+          # A fake docker records the ports handed to "compose up" and stops there.
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '%s\n' '#!/bin/sh' \
+            'case "$1 $2" in "compose up") echo "up $APP_PORT $MAILPIT_PORT" > "$RUNNER_TEMP/up"; exit 3;; esac' \
+            'exit 0' > "$RUNNER_TEMP/bin/docker"
+          chmod +x "$RUNNER_TEMP/bin/docker"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+
+          python3 -m http.server 8010 --bind 127.0.0.1 > /dev/null 2>&1 &
+          server=$!
+          sleep 1
+          for script in "./dev.sh" "pwsh -NoProfile -File ./dev.ps1"; do
+            rm -f .env "$RUNNER_TEMP/up"
+            if $script > out.txt 2>&1; then cat out.txt; exit 1; fi
+            cat out.txt
+            grep -q "porta 8010 est" out.txt
+            test ! -e "$RUNNER_TEMP/up"
+          done
+          kill "$server"
+
+          for script in "./dev.sh" "pwsh -NoProfile -File ./dev.ps1"; do
+            sed -i 's/^APP_PORT=.*/APP_PORT=9123/' .env
+            $script > out.txt 2>&1 || true
+            test "$(cat "$RUNNER_TEMP/up")" = "up 9123 $(grep '^MAILPIT_PORT=' .env.example | cut -d= -f2)"
+          done
+
   docker:
     name: Docker Compose smoke test
     runs-on: ubuntu-latest
@@ -109,18 +152,18 @@ jobs:
 
       - name: Web app answers
         run: |
-          curl -fsS http://localhost:8000/up > /dev/null
-          curl -fsS http://localhost:8000/entrar | grep -q 'name="login"'
+          curl -fsS http://localhost:8010/up > /dev/null
+          curl -fsS http://localhost:8010/entrar | grep -q 'name="login"'
 
       - name: API answers with a token and refuses without one
         run: |
-          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/v1/products)
+          status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8010/api/v1/products)
           test "$status" = "401"
 
           token=$(docker compose exec -T app su -s /bin/sh www-data -c \
             "php artisan api:token gestor@example.com --ability=catalog:read --name=smoke --plain")
 
-          curl -fsS -H "Authorization: Bearer $token" http://localhost:8000/api/v1/products > products.json
+          curl -fsS -H "Authorization: Bearer $token" http://localhost:8010/api/v1/products > products.json
           jq -e '.data | length > 0' products.json > /dev/null
 
       - name: Queue and scheduler are running

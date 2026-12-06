@@ -1,10 +1,14 @@
 # Local environment in one command:  ./dev.sh (WSL/Linux) or .\dev.ps1 (Windows),
 # or directly: docker compose up -d --build --wait
-#   app        http://localhost:8000   (login: Matheus / 123 or gestor@example.com / password)
-#   mailpit    http://localhost:8025   (e-mails sent by the app)
+#   app        http://localhost:8010   (login: Matheus / 123 or gestor@example.com / password)
+#   mailpit    http://localhost:8035   (e-mails sent by the app)
+# Ports are published on 127.0.0.1 only and chosen not to clash with the other
+# projects of this portfolio; change them with APP_PORT / MAILPIT_PORT in .env.
 #
 # The APP_KEY below is for this local stack only. Set APP_KEY in your shell
 # (php artisan key:generate --show) for anything else.
+
+name: super-gestao
 
 x-app: &app
   build: .
@@ -14,7 +18,7 @@ x-app: &app
     APP_NAME: Super Gestão
     APP_ENV: local
     APP_DEBUG: "true"
-    APP_URL: http://localhost:8000
+    APP_URL: http://localhost:${APP_PORT:-8010}
     APP_KEY: ${APP_KEY:-base64:c3VwZXItZ2VzdGFvLWxvY2FsLW9ubHktZG8tbm90LXU=}
     APP_LOCALE: pt_BR
     LOG_CHANNEL: stderr
@@ -42,7 +46,7 @@ services:
       DEMO_SEED: ${DEMO_SEED:-true}
     ports:
       # Bound to this machine only: the stack uses public demo credentials.
-      - "127.0.0.1:${APP_PORT:-8000}:80"
+      - "127.0.0.1:${APP_PORT:-8010}:80"
     depends_on:
       postgres:
         condition: service_healthy
@@ -86,7 +90,7 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+      - "127.0.0.1:${MAILPIT_PORT:-8035}:8025"
 
 volumes:
   postgres-data:
