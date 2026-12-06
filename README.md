@@ -42,14 +42,16 @@ cd super-management-app
 ./dev.sh
 ```
 
-Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando, criam o `.env` a partir do `.env.example`, sobem a stack, esperam o healthcheck e mostram a URL e o login. No WSL, clone o projeto dentro do sistema de arquivos do Linux (ex.: `~/projetos`), não em `/mnt/c`, para o Docker não ficar lento.
+Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando, criam o `.env` a partir do `.env.example`, sobem a stack, esperam o healthcheck e mostram a URL e o login.
 
 | O quê | Onde |
 |---|---|
 | App | <http://localhost:8010> |
 | Login | **`Matheus`** / **`123`** (ou `gestor@example.com` / `password`) |
 | E-mails (convites, alertas de reposição) | <http://localhost:8035> (Mailpit) |
-| Parar | `docker compose down` (apagar o banco: `docker compose down -v`) |
+| Parar | `./dev.sh down` ou `.\dev.ps1 -Acao Down` (o banco é mantido) |
+
+Outros comandos: `./dev.sh status` (containers e se o app responde), `./dev.sh logs [serviço]`, `./dev.sh reset` (apaga o banco e recria os dados de exemplo; pede confirmação). No Windows: `.\dev.ps1 -Acao Status`, `-Acao Logs [-Servico queue]` e `-Acao Reset [-Sim]`. No WSL, mantenha o projeto dentro do Linux (ex.: `~/projetos`), não em `/mnt/c` — o script avisa, porque o Docker fica bem mais lento lá.
 
 Cada projeto do portfólio tem portas próprias, para rodarem juntos na mesma máquina: Super Gestão 8010 (e-mails 8035), Meus Gastos 8020 (8045), Torque 8030 (8055) e ZenFisio 8040/8041 (8065). Para mudar, edite `APP_PORT` e `MAILPIT_PORT` no `.env`; os scripts avisam se a porta já estiver em uso. As portas ficam presas a `127.0.0.1` e o PostgreSQL não é publicado.
 
