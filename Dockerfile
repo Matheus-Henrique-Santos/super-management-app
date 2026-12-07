@@ -14,7 +14,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --no-scripts --optimize --classmap-authoritative
 
 # ---- Runtime: Apache + mod_php, one image for web, queue and scheduler --------
-FROM php:8.4-apache-bookworm
+FROM php:8.6-apache-bookworm
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 
