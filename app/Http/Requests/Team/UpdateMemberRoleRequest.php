@@ -9,6 +9,14 @@ use Illuminate\Validation\Rule;
 
 class UpdateMemberRoleRequest extends FormRequest
 {
+    /**
+     * Own bag: the invitation form on the same page also has a "role" field, and
+     * an error here must not show up under it.
+     *
+     * @var string
+     */
+    protected $errorBag = 'member';
+
     public function authorize(): bool
     {
         return $this->user()?->can('manage-team') ?? false;

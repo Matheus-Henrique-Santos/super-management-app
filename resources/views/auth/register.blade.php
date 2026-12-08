@@ -15,22 +15,28 @@
             <form action="{{ route('register.store') }}" method="post" novalidate>
                 @csrf
 
-                <input @invalid('company_name') name="company_name" type="text" placeholder="Nome da empresa" value="{{ old('company_name') }}" maxlength="120" class="borda-preta" autofocus>
+                <label for="company_name">Nome da empresa</label>
+                <input @invalid('company_name') id="company_name" name="company_name" type="text" placeholder="Nome da empresa" value="{{ old('company_name') }}" maxlength="120" class="borda-preta" autofocus>
                 @error('company_name') <span class="erro-campo" id="{{ \App\Support\FieldError::id('company_name') }}">{{ $message }}</span> @enderror
 
-                <input @invalid('cnpj') name="cnpj" type="text" placeholder="CNPJ (opcional)" value="{{ old('cnpj') }}" maxlength="18" class="borda-preta" inputmode="numeric">
+                <label for="cnpj">CNPJ (opcional)</label>
+                <input @invalid('cnpj') id="cnpj" name="cnpj" type="text" placeholder="CNPJ (opcional)" value="{{ old('cnpj') }}" maxlength="18" class="borda-preta" inputmode="numeric">
                 @error('cnpj') <span class="erro-campo" id="{{ \App\Support\FieldError::id('cnpj') }}">{{ $message }}</span> @enderror
 
-                <input @invalid('name') name="name" type="text" placeholder="Seu nome" value="{{ old('name') }}" maxlength="80" class="borda-preta" autocomplete="name">
+                <label for="name">Seu nome</label>
+                <input @invalid('name') id="name" name="name" type="text" placeholder="Seu nome" value="{{ old('name') }}" maxlength="80" class="borda-preta" autocomplete="name">
                 @error('name') <span class="erro-campo" id="{{ \App\Support\FieldError::id('name') }}">{{ $message }}</span> @enderror
 
-                <input @invalid('email') name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" maxlength="120" class="borda-preta" autocomplete="email">
+                <label for="email">E-mail</label>
+                <input @invalid('email') id="email" name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" maxlength="120" class="borda-preta" autocomplete="email">
                 @error('email') <span class="erro-campo" id="{{ \App\Support\FieldError::id('email') }}">{{ $message }}</span> @enderror
 
-                <input @invalid('password') name="password" type="password" placeholder="Senha (mínimo 8 caracteres)" class="borda-preta" autocomplete="new-password">
+                <label for="password">Senha</label>
+                <input @invalid('password') id="password" name="password" type="password" placeholder="Senha (mínimo 8 caracteres)" class="borda-preta" autocomplete="new-password">
                 @error('password') <span class="erro-campo" id="{{ \App\Support\FieldError::id('password') }}">{{ $message }}</span> @enderror
 
-                <input name="password_confirmation" type="password" placeholder="Confirme a senha" class="borda-preta" autocomplete="new-password">
+                <label for="password_confirmation">Confirme a senha</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" placeholder="Confirme a senha" class="borda-preta" autocomplete="new-password">
 
                 <button type="submit" class="borda-preta">CRIAR CONTA</button>
             </form>

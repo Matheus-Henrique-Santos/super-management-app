@@ -33,9 +33,20 @@ it('lets an owner change a member role', function () {
 it('validates the new role', function () {
     $this->actingAs($this->owner)
         ->patch(route('team.members.update', $this->operator), ['role' => 'superuser'])
-        ->assertSessionHasErrors('role');
+        ->assertSessionHasErrorsIn('member', 'role');
 
     expect($this->operator->fresh()->role)->toBe(TenantRole::Operator);
+});
+
+it('shows a role error of a member above the table, not under the invitation form', function () {
+    $this->actingAs($this->owner)
+        ->from(route('team.index'))
+        ->followingRedirects()
+        ->patch(route('team.members.update', $this->operator), ['role' => 'superuser'])
+        ->assertOk()
+        ->assertSee('<div class="alerta-erro" role="alert">Papel inválido.</div>', escape: false)
+        ->assertDontSee('id="erro-role"', escape: false)
+        ->assertDontSee('aria-invalid', escape: false);
 });
 
 it('lets an owner remove a member', function () {

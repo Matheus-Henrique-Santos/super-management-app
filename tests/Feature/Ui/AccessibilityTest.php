@@ -52,6 +52,26 @@ it('marks the login field invalid and links it to its message', function () {
         ->assertSee('id="erro-login"', escape: false);
 });
 
+it('labels every field of the sign-up and contact forms', function () {
+    $this->get(route('register'))->assertOk()->assertSeeInOrder([
+        '<label for="company_name">', 'id="company_name"',
+        '<label for="cnpj">', 'id="cnpj"',
+        '<label for="name">', 'id="name"',
+        '<label for="email">', 'id="email"',
+        '<label for="password">', 'id="password"',
+        '<label for="password_confirmation">', 'id="password_confirmation"',
+    ], escape: false);
+
+    foreach ([route('site.index'), route('site.contato')] as $page) {
+        $html = $this->get($page)->assertOk();
+
+        foreach (['name', 'phone', 'email', 'reason', 'message'] as $field) {
+            $html->assertSee("<label for=\"contato-{$field}\" class=\"sr-only\">", escape: false)
+                ->assertSee("id=\"contato-{$field}\"", escape: false);
+        }
+    }
+});
+
 it('leaves valid fields without aria-invalid', function () {
     $this->get(route('login'))->assertOk()->assertDontSee('aria-invalid', escape: false);
 });

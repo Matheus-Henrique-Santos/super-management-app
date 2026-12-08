@@ -74,10 +74,14 @@ class PurchaseOrderController extends ApiController
         $expectedOn = $request->validated('expected_on');
         $notes = $request->validated('notes');
 
+        // A warehouse removed after validation is a 422 on its field, like the supplier and products below.
+        $warehouse = Warehouse::query()->find($request->integer('warehouse_id'))
+            ?? throw ValidationException::withMessages(['warehouse_id' => 'Filial inexistente nesta empresa.']);
+
         try {
             $order = $create->handle(
                 Supplier::withTrashed()->findOrFail($request->integer('supplier_id')),
-                Warehouse::query()->findOrFail($request->integer('warehouse_id')),
+                $warehouse,
                 $lines,
                 $user,
                 is_string($notes) ? $notes : null,

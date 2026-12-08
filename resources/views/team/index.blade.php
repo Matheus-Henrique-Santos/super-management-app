@@ -19,6 +19,9 @@
         @error('team')
             <div class="alerta-erro" role="alert">{{ $message }}</div>
         @enderror
+        @error('role', 'member')
+            <div class="alerta-erro" role="alert">{{ $message }}</div>
+        @enderror
 
         <h2>Membros</h2>
         <table class="tabela-equipe">

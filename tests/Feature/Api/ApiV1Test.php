@@ -309,6 +309,24 @@ describe('purchase orders', function () {
         expect(PurchaseOrder::withoutTenancy()->count())->toBe(2);
     });
 
+    it('answers 422 on warehouse_id when the warehouse is removed between validation and creation', function () {
+        $empty = Warehouse::factory()->for($this->tenant)->create(['code' => 'VAZIA']);
+        app()->afterResolving(StorePurchaseOrderRequest::class, function () use ($empty) {
+            DB::table('warehouses')->where('id', $empty->id)->delete();
+        });
+
+        $this->withToken(apiTokenFor($this->owner, ['purchasing:write']))
+            ->postJson('/api/v1/purchase-orders', [
+                'supplier_id' => $this->supplier->id,
+                'warehouse_id' => $empty->id,
+                'items' => [['product_id' => $this->caixa->id, 'quantity' => 1]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.warehouse_id.0', 'Filial inexistente nesta empresa.');
+
+        expect(PurchaseOrder::withoutTenancy()->count())->toBe(2);
+    });
+
     it('answers 422 on supplier_id when the supplier is deleted between validation and creation', function () {
         app()->afterResolving(StorePurchaseOrderRequest::class, function () {
             DB::table('suppliers')->where('id', $this->supplier->id)->update(['deleted_at' => now()]);
