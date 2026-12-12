@@ -94,7 +94,7 @@ it('records soft deletes and restores', function () {
 
     $supplier->restore();
     expect(lastActivity()->action)->toBe(AuditAction::Restored)
-        ->and(Activity::query()->forSubject(AuditSubject::Supplier, $supplier->id)->pluck('action')->all())
+        ->and(Activity::query()->forSubject(AuditSubject::Supplier, $supplier->id)->orderBy('id')->pluck('action')->all())
         ->toBe([AuditAction::Created, AuditAction::Deleted, AuditAction::Restored]);
 });
 
