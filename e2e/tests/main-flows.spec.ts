@@ -135,6 +135,33 @@ test('API with a token created on the tokens page', async ({ page, request }) =>
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     });
     expect(stock.status()).toBe(403);
+
+    // Revoking asks first, also when the form is submitted by script (no event.submitter).
+    const row = page.locator('tr', { hasText: `e2e-${run}` });
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await row.getByRole('button', { name: 'Revogar' }).click();
+    await expect(row).toBeVisible();
+
+    let scripted = '';
+    page.once('dialog', (dialog) => {
+        scripted = dialog.message();
+        dialog.dismiss();
+    });
+    await row.locator('form').evaluate((form: HTMLFormElement) => form.requestSubmit());
+    expect(scripted).toContain('Revogar o token');
+    await expect(row).toBeVisible();
+
+    page.once('dialog', (dialog) => {
+        expect(dialog.message()).toContain(`Revogar o token e2e-${run}?`);
+        dialog.accept();
+    });
+    await row.getByRole('button', { name: 'Revogar' }).click();
+    await expect(row).toHaveCount(0);
+
+    const revoked = await request.get('/api/v1/products', {
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+    });
+    expect(revoked.status()).toBe(401);
 });
 
 test('phone layout of the main screens', async ({ page }) => {

@@ -12,6 +12,7 @@ use App\Support\Cnpj;
 use App\Support\LocalTime;
 use App\Support\Money;
 use App\Tenancy\BelongsToTenant;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -150,11 +151,34 @@ class Activity extends Model
             $enum !== null && is_string($value) && $enum::tryFrom($value) !== null => $enum::from($value)->label(),
             in_array($field, self::REFERENCES, true) && is_numeric($value) => $names[(int) $value] ?? '#'.$value.' (removido)',
             $field === 'cnpj' && is_string($value) => Cnpj::tryFrom($value)?->formatted() ?? $value,
-            str_ends_with($field, '_at') && is_string($value) => LocalTime::dateTime($value),
-            str_ends_with($field, '_on') && is_string($value) => LocalTime::calendarDate($value),
+            (str_ends_with($field, '_at') || str_ends_with($field, '_on')) && is_string($value) => self::moment($value, calendar: str_ends_with($field, '_on')),
             is_scalar($value) => (string) $value,
             default => (string) json_encode($value, JSON_UNESCAPED_UNICODE),
         };
+    }
+
+    /**
+     * A stored date or moment in the company's format. Values come from old entries and
+     * raw columns, so anything that is not a real ISO date is shown as stored instead of
+     * breaking the whole audit screen (or being read as "tomorrow" by the date parser).
+     * A bare date on a moment field ("2026-12-05" in received_at) is a calendar day and
+     * is not shifted to the previous evening.
+     */
+    private static function moment(string $value, bool $calendar): string
+    {
+        $iso = '/^(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/';
+
+        if (preg_match($iso, $value, $parts) !== 1 || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            return $value;
+        }
+
+        try {
+            return $calendar || strlen($value) === 10
+                ? LocalTime::calendarDate($value)
+                : LocalTime::dateTime($value);
+        } catch (InvalidFormatException) {
+            return $value;
+        }
     }
 
     /**
