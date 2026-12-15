@@ -4,7 +4,7 @@
 
 SaaS **multi-tenant de compras e estoque** para pequenas empresas. Cada empresa (tenant) cadastra seus fornecedores, produtos e filiais, controla o saldo de estoque por meio de um razão de movimentos imutáveis e repõe mercadorias com pedidos de compra que dão entrada no estoque ao serem recebidos.
 
-O projeto nasceu como um app de estudo ("Super Gestão") e foi reconstruído como produto em 12 entregas, cada uma com testes e CI verde — veja o [ROADMAP](ROADMAP.md).
+O projeto nasceu como um app de estudo ("Super Gestão") e foi reconstruído como produto em 12 entregas, cada uma com testes e CI verde.
 
 **Destaques:** isolamento multi-tenant que falha fechado · razão de estoque append-only com saldo travado por linha · recebimento de pedido idempotente · auditoria imutável garantida por trigger no PostgreSQL · importação CSV em fila com erro por linha · API REST com tokens por permissão e contrato OpenAPI testado · ambiente completo em Docker Compose.
 
