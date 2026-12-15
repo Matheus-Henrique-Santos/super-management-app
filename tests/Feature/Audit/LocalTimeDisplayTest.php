@@ -116,3 +116,45 @@ it('loads the names of referenced records in a fixed number of queries', functio
     expect($queriesToRender())->toBe($few)
         ->and(Activity::query()->count())->toBeGreaterThan(6);
 });
+
+it('shows odd stored dates as they are instead of breaking the audit screen', function () {
+    DB::table('activity_log')->insert([
+        'tenant_id' => $this->tenant->id,
+        'user_id' => $this->owner->id,
+        'user_name' => 'Olga Dona',
+        'action' => 'updated',
+        'subject_type' => AuditSubject::PurchaseOrder->value,
+        'subject_id' => 998,
+        'subject_label' => 'PC-000998',
+        'diff' => json_encode([
+            'before' => [
+                'submitted_at' => 'tomorrow',
+                'received_at' => '2026-12-05',
+                'expected_on' => 'sem data',
+                'cancelled_at' => '2026-02-31 10:00:00',
+            ],
+            'after' => [
+                'submitted_at' => '2026-12-06T01:15:00Z',
+                'received_at' => '2026-12-06 01:15:00',
+                'expected_on' => '2026-12-12',
+                'cancelled_at' => null,
+            ],
+        ]),
+        'created_at' => Carbon::parse('2026-12-04 12:00:00', 'UTC'),
+    ]);
+
+    $fields = collect(Activity::query()->where('subject_id', 998)->sole()->changedFields())
+        ->mapWithKeys(fn (array $row): array => [$row['field'] => $row['before'].' → '.$row['after']]);
+
+    expect($fields->all())->toBe([
+        'Enviado em' => 'tomorrow → 05/12/2026 22:15',
+        'Recebido em' => '05/12/2026 → 05/12/2026 22:15',
+        'Previsão de entrega' => 'sem data → 12/12/2026',
+        'Cancelado em' => '2026-02-31 10:00:00 → —',
+    ]);
+
+    Livewire::test(ActivityLog::class)
+        ->assertOk()
+        ->assertSee('PC-000998')
+        ->assertSee('tomorrow → 05/12/2026 22:15');
+});
