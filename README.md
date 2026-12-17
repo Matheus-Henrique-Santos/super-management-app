@@ -61,6 +61,37 @@ Cada projeto do portfólio tem portas próprias, para rodarem juntos na mesma m�
 
 Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migra e semeia a demo ao subir), `queue` (worker da fila — importação CSV, e-mails) e `scheduler` (alerta diário de reposição). Fila e agendador só sobem quando o app está saudável, então nunca disputam a migração. A `APP_KEY` do `compose.yaml` serve só para esta stack local. Em produção o seeder não cria a empresa demo nem o `gestor@example.com`; atrás de proxy reverso, informe os IPs em `TRUSTED_PROXIES` para os limites de tentativa usarem o IP real do cliente.
 
+### Validar no seu PC
+
+Um comando sobe a stack (se ainda não estiver no ar) e percorre, num Chromium de verdade, os mesmos fluxos do e2e do CI com o login **Matheus / 123**: página inicial e login (senha errada e certa), fornecedor com CNPJ inválido e válido, filial, produto com custo por fornecedor, pedido de compra do rascunho ao recebimento, saldo no estoque, reposição, auditoria, equipe, token de API criado na tela (permissões e revogação) e as telas principais no celular.
+
+```bash
+./dev.sh validate          # WSL / Linux
+```
+
+```powershell
+.\dev.ps1 Validate         # Windows (PowerShell 5.1 ou 7)
+```
+
+Precisa, além do Docker, do **Node.js 20+** (Windows: `winget install OpenJS.NodeJS.LTS`; WSL: `nvm install --lts`). Na primeira vez o script instala as dependências de `e2e/` e baixa o Chromium do Playwright (~150 MB, alguns minutos); depois a validação leva cerca de um minuto. No WSL, se o Chromium reclamar de biblioteca do sistema: `cd e2e && sudo npx playwright install-deps chromium`, uma vez.
+
+Ao final aparece o resumo e onde está o resultado, numa pasta nova por execução (fora do Git):
+
+```text
+Validação: 4/4 fluxos ok
+Relatório: validacao/2026-12-17_2110/relatorio/index.html
+Prints:    validacao/2026-12-17_2110/screenshots
+```
+
+| Em `validacao/<data>/` | O que é |
+|---|---|
+| `relatorio/index.html` | relatório do Playwright: cada fluxo, passo a passo, com tempo e erro; abra no navegador |
+| `screenshots/` | um print de cada tela importante, numerados na ordem do fluxo (`03-painel.png`, `10-pedido-recebido.png`, `20-mobile-painel.png`, …) |
+| `falhas/` | só quando algo falha: print da tela no momento do erro e o *trace* (`npx playwright show-trace <arquivo>.zip`, dentro de `e2e/`) |
+| `resultado.json` | o mesmo resultado em JSON |
+
+O código de saída é 0 quando tudo passou e diferente de 0 quando algum fluxo falhou (`FALHOU` com o nome do fluxo) ou não rodou por vir depois de uma falha. Cada execução cria fornecedor, filial, produto e pedido novos e pode rodar quantas vezes quiser no mesmo banco; para voltar ao zero, `./dev.sh reset -y`.
+
 ### Sem Docker
 
 Pré-requisitos: PHP 8.3+, Composer e PostgreSQL.
@@ -80,12 +111,7 @@ composer lint:check   # Pint em modo verificação
 composer analyse      # Larastan nível 6
 ```
 
-Testes de ponta a ponta (Playwright) rodam contra a stack Docker já de pé: login `Matheus`, cadastro de fornecedor, filial e produto, pedido de compra do rascunho ao recebimento, saldo no estoque, token pela tela e leitura pela API, e as telas principais no celular. No CI as capturas de tela ficam no artefato `e2e-screenshots`.
-
-```bash
-cd e2e && npm ci && npx playwright install chromium
-npx playwright test          # BASE_URL=http://localhost:8010 por padrão
-```
+Testes de ponta a ponta (Playwright) rodam contra a stack Docker já de pé: login `Matheus`, cadastro de fornecedor, filial e produto, pedido de compra do rascunho ao recebimento, saldo no estoque, token pela tela e leitura pela API, e as telas principais no celular. O CI roda o próprio `./dev.sh validate` (e depois o `.\dev.ps1 Validate`, no mesmo banco) e guarda prints e relatório no artefato `e2e-screenshots`; para rodar na sua máquina, veja [Validar no seu PC](#validar-no-seu-pc).
 
 ## Arquitetura
 

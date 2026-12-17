@@ -3,7 +3,8 @@ import { cnpj, selectByText, shot, signIn } from './helpers';
 
 // One company, one story: register a supplier, a warehouse and a product, buy it,
 // receive it, see it in stock and read it back through the API. Unique codes per run
-// so the suite can be repeated against the same database.
+// so the suite can be repeated against the same database; the lists are searched, since
+// earlier runs may fill the first page.
 const run = String(Date.now()).slice(-6);
 const supplier = { name: `Fornecedor E2E ${run} Ltda`, tradeName: `E2E Suprimentos ${run}`, cnpj: cnpj(`7${run}1`) };
 const warehouse = { code: `E2E${run}`, name: `Depósito E2E ${run}` };
@@ -42,6 +43,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await page.getByLabel('Cidade').fill('Campinas');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/fornecedores$/);
+    await page.goto(`/fornecedores?busca=${run}`);
     await expect(page.getByText(supplier.tradeName).first()).toBeVisible();
     await shot(page, '05-fornecedores');
 
@@ -67,6 +69,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await shot(page, '07-produto-form');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/produtos$/);
+    await page.goto(`/produtos?busca=${product.sku}`);
     await expect(page.getByText(product.sku).first()).toBeVisible();
     await shot(page, '08-produtos');
 
@@ -91,7 +94,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await expect(page.locator('p strong').first()).toHaveText('Recebido');
     await shot(page, '10-pedido-recebido');
 
-    await page.goto('/estoque');
+    await page.goto(`/estoque?busca=${product.sku}`);
     const row = page.getByRole('row').filter({ hasText: product.sku });
     await expect(row.first()).toBeVisible();
     await expect(row.first()).toContainText('10');
@@ -123,7 +126,7 @@ test('API with a token created on the tokens page', async ({ page, request }) =>
     const anonymous = await request.get('/api/v1/products', { headers: { Accept: 'application/json' } });
     expect(anonymous.status()).toBe(401);
 
-    const response = await request.get('/api/v1/products?per_page=100', {
+    const response = await request.get(`/api/v1/products?search=${product.sku}`, {
         headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
     });
     expect(response.status()).toBe(200);
