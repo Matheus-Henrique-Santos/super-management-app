@@ -95,6 +95,8 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await shot(page, '10-pedido-recebido');
 
     await page.goto(`/estoque?busca=${product.sku}`);
+    // The board opens on the first warehouse by code, which may be one of an earlier run.
+    await selectByText(page.locator('#stock-warehouse'), warehouse.code);
     const row = page.getByRole('row').filter({ hasText: product.sku });
     await expect(row.first()).toBeVisible();
     await expect(row.first()).toContainText('10');
