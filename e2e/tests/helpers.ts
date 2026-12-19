@@ -16,19 +16,38 @@ export async function shot(page: Page, name: string): Promise<void> {
     if (process.env.REVIEW_DIR) {
         await page.screenshot({ path: `${process.env.REVIEW_DIR}/${name}.jpg`, fullPage: true, type: 'jpeg', quality: 45 });
     }
-    await expectAccessible(page, name);
+    await auditAccessibility(page, name);
 }
 
+/** WCAG problems of the screens captured so far, in the order they were found. */
+const accessibilityProblems: string[] = [];
+
 /**
- * No WCAG 2.1 A/AA violation that axe-core can detect: contrast, labels, landmarks, ARIA.
- * Soft, so that one run reports the problems of every screen instead of only the first.
+ * WCAG 2.1 A/AA violations that axe-core can detect: contrast, labels, landmarks, ARIA.
+ * Only collected here: the flows depend on each other, so failing on the first screen
+ * would hide the problems of all the next ones.
  */
-export async function expectAccessible(page: Page, screen: string): Promise<void> {
+async function auditAccessibility(page: Page, screen: string): Promise<void> {
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
-    const problems = violations.flatMap(({ id, impact, nodes }) =>
-        nodes.map((node) => `${id} (${impact}) ${node.target.join(' ')}: ${node.any[0]?.message ?? node.failureSummary}`),
-    );
-    expect.soft(problems, `accessibility of ${screen}`).toEqual([]);
+    for (const { id, impact, nodes } of violations) {
+        for (const node of nodes) {
+            accessibilityProblems.push(
+                `${screen}: ${id} (${impact}) ${node.target.join(' ')}: ${node.any[0]?.message ?? node.failureSummary}`,
+            );
+        }
+    }
+}
+
+/** Called once, after the flows of a file (afterAll). */
+export function expectAccessibleScreens(): void {
+    expect(accessibilityProblems.splice(0), 'accessibility problems on the captured screens').toEqual([]);
+}
+
+/** The field is marked as invalid, has the focus and announces this message. */
+export async function expectFocusedError(field: Locator, message: string | RegExp): Promise<void> {
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toHaveAccessibleDescription(message);
 }
 
 export async function signIn(page: Page, login = DEV_LOGIN.username, password = DEV_LOGIN.password): Promise<void> {

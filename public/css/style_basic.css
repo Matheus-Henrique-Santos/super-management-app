@@ -37,6 +37,19 @@ input, select, textarea, button {
     border: solid 1px #fff;
 }
 
+/* Contact form over the blue panel of the home page: dark text needs a light field. */
+input.borda-branca,
+select.borda-branca,
+textarea.borda-branca {
+    background-color: #fff;
+}
+
+.direita .erro-campo {
+    background-color: #fff;
+    border-radius: 3px;
+    padding: 4px 8px;
+}
+
 .borda-preta {
     border: solid 1px #333;
 }
