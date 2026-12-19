@@ -1,0 +1,56 @@
+<?php
+
+// Every rule used in app/ needs a message here: a missing one is shown in English
+// (tests/Feature/PortugueseValidationTest.php checks it).
+return [
+    'after' => 'O campo :attribute deve ser uma data depois de :date.',
+    'after_or_equal' => 'O campo :attribute deve ser uma data a partir de :date.',
+    'array' => 'O campo :attribute deve ser uma lista.',
+    'before' => 'O campo :attribute deve ser uma data antes de :date.',
+    'boolean' => 'O campo :attribute deve ser verdadeiro ou falso.',
+    'confirmed' => 'A confirmação do campo :attribute não confere.',
+    'date' => 'O campo :attribute deve ser uma data válida.',
+    'date_format' => 'O campo :attribute deve ser uma data no formato :format.',
+    'dimensions' => 'A imagem do campo :attribute tem dimensões inválidas.',
+    'distinct' => 'O campo :attribute tem um valor repetido.',
+    'email' => 'O campo :attribute deve ser um e-mail válido.',
+    'enum' => 'O valor escolhido para :attribute é inválido.',
+    'exists' => 'O valor escolhido para :attribute é inválido.',
+    'file' => 'O campo :attribute deve ser um arquivo.',
+    'in' => 'O valor escolhido para :attribute é inválido.',
+    'integer' => 'O campo :attribute deve ser um número inteiro.',
+    'ip' => 'O campo :attribute deve ser um endereço IP válido.',
+    'list' => 'O campo :attribute deve ser uma lista.',
+    'max' => [
+        'array' => 'O campo :attribute pode ter no máximo :max itens.',
+        'file' => 'O arquivo do campo :attribute pode ter no máximo :max kilobytes.',
+        'numeric' => 'O campo :attribute pode ser no máximo :max.',
+        'string' => 'O campo :attribute pode ter no máximo :max caracteres.',
+    ],
+    'mimes' => 'O campo :attribute deve ser um arquivo do tipo: :values.',
+    'min' => [
+        'array' => 'O campo :attribute deve ter pelo menos :min itens.',
+        'file' => 'O arquivo do campo :attribute deve ter pelo menos :min kilobytes.',
+        'numeric' => 'O campo :attribute deve ser pelo menos :min.',
+        'string' => 'O campo :attribute deve ter pelo menos :min caracteres.',
+    ],
+    'not_in' => 'O valor escolhido para :attribute é inválido.',
+    'password' => [
+        'letters' => 'O campo :attribute deve ter pelo menos uma letra.',
+        'mixed' => 'O campo :attribute deve ter pelo menos uma letra maiúscula e uma minúscula.',
+        'numbers' => 'O campo :attribute deve ter pelo menos um número.',
+        'symbols' => 'O campo :attribute deve ter pelo menos um símbolo.',
+        'uncompromised' => 'Esta senha apareceu em um vazamento de dados. Escolha outra.',
+    ],
+    'regex' => 'O formato do campo :attribute é inválido.',
+    'required' => 'Informe o campo :attribute.',
+    'size' => [
+        'array' => 'O campo :attribute deve ter :size itens.',
+        'file' => 'O arquivo do campo :attribute deve ter :size kilobytes.',
+        'numeric' => 'O campo :attribute deve ser :size.',
+        'string' => 'O campo :attribute deve ter :size caracteres.',
+    ],
+    'string' => 'O campo :attribute deve ser um texto.',
+    'unique' => 'Já existe um cadastro com este valor no campo :attribute.',
+    'uploaded' => 'Não foi possível enviar o arquivo do campo :attribute.',
+];
