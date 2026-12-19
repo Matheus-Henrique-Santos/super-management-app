@@ -290,6 +290,58 @@ button:hover {
     display: inline;
 }
 
+/* Pages of a list (resources/views/pagination/lista.blade.php). */
+.paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 24px;
+    font-size: 14px;
+}
+
+.resumo-paginacao {
+    margin: 0;
+}
+
+.paginacao ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.paginacao a,
+.paginacao li span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border-radius: 3px;
+}
+
+.paginacao a {
+    background-color: #f0f0f0;
+    color: #333;
+    text-decoration: none;
+}
+
+.paginacao a:hover,
+.paginacao [aria-current="page"] {
+    background-color: #1a6496;
+    color: #fff;
+}
+
+.paginacao [aria-disabled="true"] {
+    color: #666;
+}
+
 .barra-filtros {
     display: flex;
     gap: 12px;

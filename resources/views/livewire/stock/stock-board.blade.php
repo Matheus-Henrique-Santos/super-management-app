@@ -104,7 +104,7 @@
                 </table>
             </x-table-scroll>
 
-            {{ $products->links() }}
+            {{ $products->links('pagination.lista') }}
         @endif
 
         <h2>Últimas movimentações em {{ $warehouse->code }}</h2>

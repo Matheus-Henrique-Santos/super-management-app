@@ -73,6 +73,6 @@
             </table>
         </x-table-scroll>
 
-        {{ $activities->links() }}
+        {{ $activities->links('pagination.lista') }}
     @endif
 </div>

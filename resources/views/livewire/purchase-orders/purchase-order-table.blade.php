@@ -43,6 +43,6 @@
             </table>
         </x-table-scroll>
 
-        {{ $orders->links() }}
+        {{ $orders->links('pagination.lista') }}
     @endif
 </div>
