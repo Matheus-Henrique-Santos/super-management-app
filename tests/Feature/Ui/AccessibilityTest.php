@@ -42,6 +42,15 @@ it('ties every field error in the views to an id the field points to', function 
     expect($problems)->toBe([]);
 });
 
+it('keeps every table inside a box that scrolls with the keyboard', function () {
+    $loose = collect(File::allFiles(resource_path('views')))
+        ->filter(fn ($file) => substr_count($file->getContents(), '<table') !== substr_count($file->getContents(), '<x-table-scroll '))
+        ->map(fn ($file) => $file->getRelativePathname())
+        ->values()->all();
+
+    expect($loose)->toBe([]);
+});
+
 it('marks the login field invalid and links it to its message', function () {
     $this->followingRedirects()
         ->from(route('login'))

@@ -180,6 +180,9 @@ test('phone layout of the main screens', async ({ page }) => {
         ['/produtos', '21-mobile-produtos'],
         ['/compras/novo', '22-mobile-pedido-form'],
         ['/estoque', '23-mobile-estoque'],
+        ['/compras', '24-mobile-pedidos'],
+        ['/reposicao', '25-mobile-reposicao'],
+        ['/auditoria', '26-mobile-auditoria'],
     ] as const) {
         await page.goto(path);
         await shot(page, name);

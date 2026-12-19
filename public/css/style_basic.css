@@ -275,6 +275,11 @@ button:hover {
     text-align: left;
 }
 
+/* Around every wide table (components/table-scroll). */
+.tabela-rolavel {
+    overflow-x: auto;
+}
+
 .tabela-equipe th,
 .tabela-equipe td {
     border-bottom: 1px solid #ccc;
@@ -430,8 +435,7 @@ button:hover {
     border: 0;
 }
 
-/* Phones: the fixed-position header used to cover the page title, and wide tables
-   pushed the whole page sideways. */
+/* Phones: the fixed-position header used to cover the page title. */
 @media (max-width: 760px) {
     .topo {
         position: static;
@@ -473,13 +477,6 @@ button:hover {
     .titulo-pagina {
         padding: 24px 16px;
     }
-
-    .tabela-equipe,
-    .tabela-auditoria {
-        display: block;
-        max-width: 100%;
-        overflow-x: auto;
-    }
 }
 
 /* Where am I: the current section in the menu. */
@@ -495,7 +492,8 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+.tabela-rolavel:focus-visible {
     outline: 3px solid #1a6496;
     outline-offset: 2px;
 }
