@@ -76,33 +76,35 @@
         @if ($products === null || $products->isEmpty())
             <p>{{ $search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.' }}</p>
         @else
-            <table wire:loading.class="lista-carregando" class="tabela-equipe">
-                <thead>
-                    <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mín./máx.</th><th>Situação</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($products as $product)
-                        @php($balance = (int) $product->balance)
-                        <tr wire:key="stock-{{ $product->id }}">
-                            <td>{{ $product->sku }}</td>
-                            <td>{{ $product->name }}</td>
-                            <td>{{ $balance }} {{ $product->unit->value }}</td>
-                            <td>{{ $product->min_stock }} / {{ $product->max_stock ?? '—' }}</td>
-                            <td>
-                                @if ($balance < $product->min_stock)
-                                    <strong>Abaixo do mínimo</strong>
-                                @elseif ($product->max_stock !== null && $balance > $product->max_stock)
-                                    Acima do máximo
-                                @else
-                                    OK
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <x-table-scroll label="Saldo por produto">
+                <table wire:loading.class="lista-carregando" class="tabela-equipe">
+                    <thead>
+                        <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mín./máx.</th><th>Situação</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($products as $product)
+                            @php($balance = (int) $product->balance)
+                            <tr wire:key="stock-{{ $product->id }}">
+                                <td>{{ $product->sku }}</td>
+                                <td>{{ $product->name }}</td>
+                                <td>{{ $balance }} {{ $product->unit->value }}</td>
+                                <td>{{ $product->min_stock }} / {{ $product->max_stock ?? '—' }}</td>
+                                <td>
+                                    @if ($balance < $product->min_stock)
+                                        <strong>Abaixo do mínimo</strong>
+                                    @elseif ($product->max_stock !== null && $balance > $product->max_stock)
+                                        Acima do máximo
+                                    @else
+                                        OK
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-table-scroll>
 
-            {{ $products->links() }}
+            {{ $products->links('pagination.lista') }}
         @endif
 
         <h2>Últimas movimentações em {{ $warehouse->code }}</h2>
@@ -110,24 +112,26 @@
         @if ($movements->isEmpty())
             <p>Nenhuma movimentação registrada nesta filial.</p>
         @else
-            <table class="tabela-equipe">
-                <thead>
-                    <tr><th>Data</th><th>Operação</th><th>Produto</th><th>Quantidade</th><th>Saldo após</th><th>Motivo</th><th>Por</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($movements as $movement)
-                        <tr wire:key="movement-{{ $movement->id }}">
-                            <td>{{ \App\Support\LocalTime::dateTime($movement->created_at) }}</td>
-                            <td>{{ $movement->type->label() }}</td>
-                            <td>{{ $movement->product->name }}</td>
-                            <td>{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>
-                            <td>{{ $movement->balance_after }}</td>
-                            <td>{{ $movement->reason ?? '—' }}</td>
-                            <td>{{ $movement->user?->name ?? '—' }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <x-table-scroll label="Últimas movimentações">
+                <table class="tabela-equipe">
+                    <thead>
+                        <tr><th>Data</th><th>Operação</th><th>Produto</th><th>Quantidade</th><th>Saldo após</th><th>Motivo</th><th>Por</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($movements as $movement)
+                            <tr wire:key="movement-{{ $movement->id }}">
+                                <td>{{ \App\Support\LocalTime::dateTime($movement->created_at) }}</td>
+                                <td>{{ $movement->type->label() }}</td>
+                                <td>{{ $movement->product->name }}</td>
+                                <td>{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>
+                                <td>{{ $movement->balance_after }}</td>
+                                <td>{{ $movement->reason ?? '—' }}</td>
+                                <td>{{ $movement->user?->name ?? '—' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-table-scroll>
         @endif
     @endif
 </div>

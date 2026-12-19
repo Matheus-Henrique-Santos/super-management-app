@@ -32,45 +32,47 @@
     @if ($activities->isEmpty())
         <p>Nenhuma atividade encontrada.</p>
     @else
-        <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-auditoria">
-            <thead>
-                <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Alterações</th></tr>
-            </thead>
-            <tbody>
-                @foreach ($activities as $activity)
-                    <tr wire:key="activity-{{ $activity->id }}">
-                        <td>{{ \App\Support\LocalTime::dateTime($activity->created_at) }}</td>
-                        <td>{{ $activity->actorName() }}</td>
-                        <td>
-                            {{ $activity->action->label() }} {{ mb_strtolower($activity->subject_type->label()) }}
-                            <br><small>{{ $activity->subject_label }}</small>
-                        </td>
-                        <td>
-                            @php($fields = $activity->changedFields($references))
-                            @if ($fields === [])
-                                —
-                            @else
-                                <ul class="lista-alteracoes">
-                                    @foreach ($fields as $field)
-                                        <li>
-                                            <strong>{{ $field['field'] }}:</strong>
-                                            @if ($activity->action === \App\Enums\AuditAction::Updated)
-                                                {{ $field['before'] }} → {{ $field['after'] }}
-                                            @elseif ($activity->action === \App\Enums\AuditAction::Deleted)
-                                                {{ $field['before'] }}
-                                            @else
-                                                {{ $field['after'] }}
-                                            @endif
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <x-table-scroll label="Atividades">
+            <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-auditoria">
+                <thead>
+                    <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Alterações</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($activities as $activity)
+                        <tr wire:key="activity-{{ $activity->id }}">
+                            <td>{{ \App\Support\LocalTime::dateTime($activity->created_at) }}</td>
+                            <td>{{ $activity->actorName() }}</td>
+                            <td>
+                                {{ $activity->action->label() }} {{ mb_strtolower($activity->subject_type->label()) }}
+                                <br><small>{{ $activity->subject_label }}</small>
+                            </td>
+                            <td>
+                                @php($fields = $activity->changedFields($references))
+                                @if ($fields === [])
+                                    —
+                                @else
+                                    <ul class="lista-alteracoes">
+                                        @foreach ($fields as $field)
+                                            <li>
+                                                <strong>{{ $field['field'] }}:</strong>
+                                                @if ($activity->action === \App\Enums\AuditAction::Updated)
+                                                    {{ $field['before'] }} → {{ $field['after'] }}
+                                                @elseif ($activity->action === \App\Enums\AuditAction::Deleted)
+                                                    {{ $field['before'] }}
+                                                @else
+                                                    {{ $field['after'] }}
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-table-scroll>
 
-        {{ $activities->links() }}
+        {{ $activities->links('pagination.lista') }}
     @endif
 </div>

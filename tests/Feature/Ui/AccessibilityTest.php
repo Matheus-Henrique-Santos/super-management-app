@@ -1,6 +1,8 @@
 <?php
 
 use App\Livewire\Suppliers\SupplierEditor;
+use App\Livewire\Suppliers\SupplierTable;
+use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\FieldError;
@@ -40,6 +42,37 @@ it('ties every field error in the views to an id the field points to', function 
     }
 
     expect($problems)->toBe([]);
+});
+
+it('keeps every table inside a box that scrolls with the keyboard', function () {
+    $loose = collect(File::allFiles(resource_path('views')))
+        ->filter(fn ($file) => substr_count($file->getContents(), '<table') !== substr_count($file->getContents(), '<x-table-scroll '))
+        ->map(fn ($file) => $file->getRelativePathname())
+        ->values()->all();
+
+    expect($loose)->toBe([]);
+});
+
+it('pages a list in Portuguese with the pagination of the app', function () {
+    Supplier::factory()->for($this->tenant)->count(SupplierTable::PER_PAGE + 1)->create();
+
+    Livewire::actingAs($this->owner)->test(SupplierTable::class)
+        ->assertSeeHtml('<nav class="paginacao" aria-label="Paginação">')
+        ->assertSee('Mostrando 1–15 de 16')
+        ->assertSee('Próxima')
+        ->assertDontSee('Showing')
+        ->call('nextPage')
+        ->assertSee('Mostrando 16–16 de 16')
+        ->assertSeeHtml('<span aria-current="page">2</span>');
+});
+
+it('never falls back to the pagination of the framework, in English and without styles here', function () {
+    $fallbacks = collect(File::allFiles(resource_path('views')))
+        ->filter(fn ($file) => str_contains($file->getContents(), '->links()'))
+        ->map(fn ($file) => $file->getRelativePathname())
+        ->values()->all();
+
+    expect($fallbacks)->toBe([]);
 });
 
 it('marks the login field invalid and links it to its message', function () {

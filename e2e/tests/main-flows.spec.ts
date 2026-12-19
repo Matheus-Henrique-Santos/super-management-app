@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { cnpj, selectByText, shot, signIn } from './helpers';
+import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, signIn } from './helpers';
 
 // One company, one story: register a supplier, a warehouse and a product, buy it,
 // receive it, see it in stock and read it back through the API. Unique codes per run
@@ -12,6 +12,8 @@ const product = { sku: `E2E-${run}`, name: `Caixa organizadora E2E ${run}` };
 
 test.describe.configure({ mode: 'serial' });
 
+test.afterAll(() => expectAccessibleScreens());
+
 test('public pages and login errors', async ({ page }) => {
     await page.goto('/');
     await shot(page, '01-home');
@@ -20,7 +22,7 @@ test('public pages and login errors', async ({ page }) => {
     await page.getByLabel('E-mail ou usuário').fill('Matheus');
     await page.getByLabel('Senha').fill('senha-errada');
     await page.getByRole('button', { name: 'ENTRAR' }).click();
-    await expect(page.getByText('Usuário, e-mail ou senha incorretos.')).toBeVisible();
+    await expectFocusedError(page.getByLabel('E-mail ou usuário'), 'Usuário, e-mail ou senha incorretos.');
     await shot(page, '02-login-erro');
 });
 
@@ -36,7 +38,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await page.getByLabel('CNPJ').fill('11.111.111/1111-11');
     await page.getByLabel('UF').selectOption('SP');
     await page.getByRole('button', { name: 'SALVAR' }).click();
-    await expect(page.locator('.erro-campo').first()).toBeVisible();
+    await expectFocusedError(page.getByLabel('CNPJ'), /CNPJ/);
     await shot(page, '04-fornecedor-erro');
 
     await page.getByLabel('CNPJ').fill(supplier.cnpj);
@@ -178,6 +180,9 @@ test('phone layout of the main screens', async ({ page }) => {
         ['/produtos', '21-mobile-produtos'],
         ['/compras/novo', '22-mobile-pedido-form'],
         ['/estoque', '23-mobile-estoque'],
+        ['/compras', '24-mobile-pedidos'],
+        ['/reposicao', '25-mobile-reposicao'],
+        ['/auditoria', '26-mobile-auditoria'],
     ] as const) {
         await page.goto(path);
         await shot(page, name);

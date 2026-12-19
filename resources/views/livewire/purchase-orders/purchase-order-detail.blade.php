@@ -41,40 +41,42 @@
     <h2>Itens</h2>
 
     <form wire:submit="receive" novalidate>
-        <table class="tabela-equipe">
-            <thead>
-                <tr>
-                    <th>SKU</th><th>Produto</th><th>Pedido</th><th>Recebido</th><th>Pendente</th><th>Custo unit.</th><th>Total</th>
-                    @if ($canReceive)<th>Recebendo agora</th>@endif
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($order->items as $item)
-                    <tr wire:key="item-{{ $item->id }}">
-                        <td>{{ $item->product->sku }}</td>
-                        <td>{{ $item->product->name }}</td>
-                        <td>{{ $item->quantity }} {{ $item->product->unit->value }}</td>
-                        <td>{{ $item->received_quantity }}</td>
-                        <td>{{ $item->pendingQuantity() }}</td>
-                        <td>{{ $item->unitCost()->format() }}</td>
-                        <td>{{ $item->total()->format() }}</td>
-                        @if ($canReceive)
-                            <td>
-                                @if ($item->pendingQuantity() > 0)
-                                    <input @invalid("quantities.{$item->id}") type="text" inputmode="numeric" wire:model="quantities.{{ $item->id }}" class="borda-preta" aria-label="Quantidade recebida de {{ $item->product->name }}" placeholder="0">
-                                    @error("quantities.{$item->id}") <span class="erro-campo" id="{{ \App\Support\FieldError::id("quantities.{$item->id}") }}">{{ $message }}</span> @enderror
-                                @else
-                                    Completo
-                                @endif
-                            </td>
-                        @endif
+        <x-table-scroll label="Itens do pedido">
+            <table class="tabela-equipe">
+                <thead>
+                    <tr>
+                        <th>SKU</th><th>Produto</th><th>Pedido</th><th>Recebido</th><th>Pendente</th><th>Custo unit.</th><th>Total</th>
+                        @if ($canReceive)<th>Recebendo agora</th>@endif
                     </tr>
-                @endforeach
-            </tbody>
-            <tfoot>
-                <tr><th colspan="6">Total do pedido</th><th>{{ $order->total()->format() }}</th>@if ($canReceive)<th></th>@endif</tr>
-            </tfoot>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($order->items as $item)
+                        <tr wire:key="item-{{ $item->id }}">
+                            <td>{{ $item->product->sku }}</td>
+                            <td>{{ $item->product->name }}</td>
+                            <td>{{ $item->quantity }} {{ $item->product->unit->value }}</td>
+                            <td>{{ $item->received_quantity }}</td>
+                            <td>{{ $item->pendingQuantity() }}</td>
+                            <td>{{ $item->unitCost()->format() }}</td>
+                            <td>{{ $item->total()->format() }}</td>
+                            @if ($canReceive)
+                                <td>
+                                    @if ($item->pendingQuantity() > 0)
+                                        <input @invalid("quantities.{$item->id}") type="text" inputmode="numeric" wire:model="quantities.{{ $item->id }}" class="borda-preta" aria-label="Quantidade recebida de {{ $item->product->name }}" placeholder="0">
+                                        @error("quantities.{$item->id}") <span class="erro-campo" id="{{ \App\Support\FieldError::id("quantities.{$item->id}") }}">{{ $message }}</span> @enderror
+                                    @else
+                                        Completo
+                                    @endif
+                                </td>
+                            @endif
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr><th colspan="6">Total do pedido</th><th>{{ $order->total()->format() }}</th>@if ($canReceive)<th></th>@endif</tr>
+                </tfoot>
+            </table>
+        </x-table-scroll>
 
         @if ($canReceive)
             @error('quantities') <span class="erro-campo" id="{{ \App\Support\FieldError::id('quantities') }}">{{ $message }}</span> @enderror
@@ -87,20 +89,22 @@
     @if ($order->receipts->isEmpty())
         <p>Nenhuma entrega registrada.</p>
     @else
-        <table class="tabela-equipe">
-            <thead>
-                <tr><th>Data</th><th>Itens</th><th>Unidades</th><th>Por</th></tr>
-            </thead>
-            <tbody>
-                @foreach ($order->receipts as $receipt)
-                    <tr wire:key="receipt-{{ $receipt->id }}">
-                        <td>{{ \App\Support\LocalTime::dateTime($receipt->created_at) }}</td>
-                        <td>{{ $receipt->items->count() }}</td>
-                        <td>{{ $receipt->items->sum('quantity') }}</td>
-                        <td>{{ $receipt->user?->name ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <x-table-scroll label="Recebimentos">
+            <table class="tabela-equipe">
+                <thead>
+                    <tr><th>Data</th><th>Itens</th><th>Unidades</th><th>Por</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($order->receipts as $receipt)
+                        <tr wire:key="receipt-{{ $receipt->id }}">
+                            <td>{{ \App\Support\LocalTime::dateTime($receipt->created_at) }}</td>
+                            <td>{{ $receipt->items->count() }}</td>
+                            <td>{{ $receipt->items->sum('quantity') }}</td>
+                            <td>{{ $receipt->user?->name ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-table-scroll>
     @endif
 </div>

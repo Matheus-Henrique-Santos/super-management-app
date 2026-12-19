@@ -18,51 +18,55 @@
     @if ($imports->isEmpty())
         <p>Nenhuma importação feita ainda.</p>
     @else
-        <table class="tabela-equipe">
-            <thead>
-                <tr><th>Arquivo</th><th>Enviado por</th><th>Situação</th><th>Progresso</th><th>Criados</th><th>Atualizados</th><th>Com erro</th><th></th></tr>
-            </thead>
-            <tbody>
-                @foreach ($imports as $import)
-                    <tr wire:key="import-{{ $import->id }}">
-                        <td>{{ $import->file_name }}<br><small>{{ \App\Support\LocalTime::dateTime($import->created_at) }}</small></td>
-                        <td>{{ $import->user?->name ?? '—' }}</td>
-                        <td>{{ $import->status->label() }}</td>
-                        <td>
-                            <progress max="100" value="{{ $import->progressPercent() }}"></progress>
-                            {{ $import->processed_rows }}/{{ $import->total_rows }}
-                        </td>
-                        <td>{{ $import->created_count }}</td>
-                        <td>{{ $import->updated_count }}</td>
-                        <td>{{ $import->failed_count }}</td>
-                        <td>
-                            @if ($import->failed_count > 0)
-                                <button type="button" wire:click="showErrors({{ $import->id }})">Ver erros</button>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <x-table-scroll label="Importações recentes">
+            <table class="tabela-equipe">
+                <thead>
+                    <tr><th>Arquivo</th><th>Enviado por</th><th>Situação</th><th>Progresso</th><th>Criados</th><th>Atualizados</th><th>Com erro</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($imports as $import)
+                        <tr wire:key="import-{{ $import->id }}">
+                            <td>{{ $import->file_name }}<br><small>{{ \App\Support\LocalTime::dateTime($import->created_at) }}</small></td>
+                            <td>{{ $import->user?->name ?? '—' }}</td>
+                            <td>{{ $import->status->label() }}</td>
+                            <td>
+                                <progress max="100" value="{{ $import->progressPercent() }}"></progress>
+                                {{ $import->processed_rows }}/{{ $import->total_rows }}
+                            </td>
+                            <td>{{ $import->created_count }}</td>
+                            <td>{{ $import->updated_count }}</td>
+                            <td>{{ $import->failed_count }}</td>
+                            <td>
+                                @if ($import->failed_count > 0)
+                                    <button type="button" wire:click="showErrors({{ $import->id }})">Ver erros</button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-table-scroll>
     @endif
 
     @if ($selected !== null && $importErrors->isNotEmpty())
         <h2>Erros de {{ $selected->file_name }}</h2>
 
-        <table class="tabela-equipe">
-            <thead>
-                <tr><th>Linha</th><th>Coluna</th><th>Problema</th></tr>
-            </thead>
-            <tbody>
-                @foreach ($importErrors as $error)
-                    <tr wire:key="import-error-{{ $error->id }}">
-                        <td>{{ $error->line }}</td>
-                        <td>{{ $error->field ?? '—' }}</td>
-                        <td>{{ $error->message }}</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
+        <x-table-scroll label="Erros da importação">
+            <table class="tabela-equipe">
+                <thead>
+                    <tr><th>Linha</th><th>Coluna</th><th>Problema</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($importErrors as $error)
+                        <tr wire:key="import-error-{{ $error->id }}">
+                            <td>{{ $error->line }}</td>
+                            <td>{{ $error->field ?? '—' }}</td>
+                            <td>{{ $error->message }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </x-table-scroll>
 
         @if ($selected->failed_count > $importErrors->count())
             <p><small>Mostrando os primeiros {{ $importErrors->count() }} erros.</small></p>

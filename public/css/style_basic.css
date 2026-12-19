@@ -37,6 +37,19 @@ input, select, textarea, button {
     border: solid 1px #fff;
 }
 
+/* Contact form over the blue panel of the home page: dark text needs a light field. */
+input.borda-branca,
+select.borda-branca,
+textarea.borda-branca {
+    background-color: #fff;
+}
+
+.direita .erro-campo {
+    background-color: #fff;
+    border-radius: 3px;
+    padding: 4px 8px;
+}
+
 .borda-preta {
     border: solid 1px #333;
 }
@@ -262,6 +275,11 @@ button:hover {
     text-align: left;
 }
 
+/* Around every wide table (components/table-scroll). */
+.tabela-rolavel {
+    overflow-x: auto;
+}
+
 .tabela-equipe th,
 .tabela-equipe td {
     border-bottom: 1px solid #ccc;
@@ -270,6 +288,58 @@ button:hover {
 
 .tabela-equipe form {
     display: inline;
+}
+
+/* Pages of a list (resources/views/pagination/lista.blade.php). */
+.paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 24px;
+    font-size: 14px;
+}
+
+.resumo-paginacao {
+    margin: 0;
+}
+
+.paginacao ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.paginacao a,
+.paginacao li span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    box-sizing: border-box;
+    border-radius: 3px;
+}
+
+.paginacao a {
+    background-color: #f0f0f0;
+    color: #333;
+    text-decoration: none;
+}
+
+.paginacao a:hover,
+.paginacao [aria-current="page"] {
+    background-color: #1a6496;
+    color: #fff;
+}
+
+.paginacao [aria-disabled="true"] {
+    color: #666;
 }
 
 .barra-filtros {
@@ -417,8 +487,7 @@ button:hover {
     border: 0;
 }
 
-/* Phones: the fixed-position header used to cover the page title, and wide tables
-   pushed the whole page sideways. */
+/* Phones: the fixed-position header used to cover the page title. */
 @media (max-width: 760px) {
     .topo {
         position: static;
@@ -460,13 +529,6 @@ button:hover {
     .titulo-pagina {
         padding: 24px 16px;
     }
-
-    .tabela-equipe,
-    .tabela-auditoria {
-        display: block;
-        max-width: 100%;
-        overflow-x: auto;
-    }
 }
 
 /* Where am I: the current section in the menu. */
@@ -482,7 +544,8 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+.tabela-rolavel:focus-visible {
     outline: 3px solid #1a6496;
     outline-offset: 2px;
 }

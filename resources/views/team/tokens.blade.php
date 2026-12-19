@@ -26,35 +26,37 @@
         @if ($tokens->isEmpty())
             <p>Nenhum token emitido. Integrações (ERP, planilhas, scripts) acessam a API com um token criado aqui.</p>
         @else
-            <table class="tabela-equipe">
-                <thead>
-                    <tr><th>Nome</th><th>Permissões</th><th>Criado por</th><th>Último uso</th><th>Expira em</th><th>Ações</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ($tokens as $token)
-                        <tr>
-                            <td>{{ $token->name }}</td>
-                            <td>
-                                <ul class="lista-permissoes">
-                                    @foreach (\App\Enums\ApiAbility::labels($token->abilities ?? []) as $label)
-                                        <li>{{ $label }}</li>
-                                    @endforeach
-                                </ul>
-                            </td>
-                            <td>{{ $token->tokenable?->name ?? '—' }}</td>
-                            <td>{{ \App\Support\LocalTime::dateTime($token->last_used_at, 'Nunca') }}</td>
-                            <td>{{ \App\Support\LocalTime::dateTime($token->expires_at, 'Não expira') }}</td>
-                            <td>
-                                <form action="{{ route('team.tokens.destroy', $token) }}" method="post">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="botao-perigo" data-confirm="Revogar o token {{ $token->name }}? As integrações que o usam param na hora.">Revogar</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <x-table-scroll label="Tokens ativos">
+                <table class="tabela-equipe">
+                    <thead>
+                        <tr><th>Nome</th><th>Permissões</th><th>Criado por</th><th>Último uso</th><th>Expira em</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($tokens as $token)
+                            <tr>
+                                <td>{{ $token->name }}</td>
+                                <td>
+                                    <ul class="lista-permissoes">
+                                        @foreach (\App\Enums\ApiAbility::labels($token->abilities ?? []) as $label)
+                                            <li>{{ $label }}</li>
+                                        @endforeach
+                                    </ul>
+                                </td>
+                                <td>{{ $token->tokenable?->name ?? '—' }}</td>
+                                <td>{{ \App\Support\LocalTime::dateTime($token->last_used_at, 'Nunca') }}</td>
+                                <td>{{ \App\Support\LocalTime::dateTime($token->expires_at, 'Não expira') }}</td>
+                                <td>
+                                    <form action="{{ route('team.tokens.destroy', $token) }}" method="post">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="botao-perigo" data-confirm="Revogar o token {{ $token->name }}? As integrações que o usam param na hora.">Revogar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </x-table-scroll>
         @endif
 
         <h2>Novo token</h2>
