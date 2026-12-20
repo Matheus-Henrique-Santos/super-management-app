@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Computes the company panel in three aggregate queries, whatever the size of the
  * catalog: one for the stock value, one for the items below minimum and one for
- * the open purchase orders. Every query filters by the given tenant explicitly.
+ * the purchase orders in progress. Every query filters by the given tenant explicitly.
  */
 final class DashboardMetrics
 {
@@ -19,7 +19,7 @@ final class DashboardMetrics
     {
         $stock = $this->stock($tenantId);
         $shortages = $this->shortages($tenantId);
-        $orders = $this->openOrders($tenantId, ($today ?? LocalTime::today())->toDateString());
+        $orders = $this->ordersInProgress($tenantId, ($today ?? LocalTime::today())->toDateString());
 
         return new DashboardSnapshot(
             stockValue: Money::fromCents((int) $stock->value_cents),
@@ -30,6 +30,7 @@ final class DashboardMetrics
             openOrders: (int) $orders->open_orders,
             openOrdersValue: Money::fromCents((int) $orders->value_cents),
             overdueOrders: (int) $orders->overdue,
+            draftOrders: (int) $orders->drafts,
         );
     }
 
@@ -77,17 +78,22 @@ final class DashboardMetrics
             ->first() ?? (object) ['below_minimum' => 0, 'out_of_stock' => 0];
     }
 
-    private function openOrders(int $tenantId, string $today): object
+    /**
+     * Orders waiting for goods, plus how many drafts are waiting to be sent.
+     */
+    private function ordersInProgress(int $tenantId, string $today): object
     {
-        $open = [PurchaseOrderStatus::Submitted->value, PurchaseOrderStatus::PartiallyReceived->value];
+        $draft = PurchaseOrderStatus::Draft->value;
+        $inProgress = [$draft, PurchaseOrderStatus::Submitted->value, PurchaseOrderStatus::PartiallyReceived->value];
 
         return DB::table('purchase_orders as o')
             ->leftJoin('purchase_order_items as i', 'i.purchase_order_id', '=', 'o.id')
             ->where('o.tenant_id', $tenantId)
-            ->whereIn('o.status', $open)
-            ->selectRaw('COUNT(DISTINCT o.id) AS open_orders')
-            ->selectRaw('COALESCE(SUM((i.quantity - i.received_quantity) * i.unit_cost_cents), 0) AS value_cents')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN o.expected_on < ? THEN o.id END) AS overdue', [$today])
-            ->first() ?? (object) ['open_orders' => 0, 'value_cents' => 0, 'overdue' => 0];
+            ->whereIn('o.status', $inProgress)
+            ->selectRaw('COUNT(DISTINCT CASE WHEN o.status <> ? THEN o.id END) AS open_orders', [$draft])
+            ->selectRaw('COALESCE(SUM(CASE WHEN o.status <> ? THEN (i.quantity - i.received_quantity) * i.unit_cost_cents ELSE 0 END), 0) AS value_cents', [$draft])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN o.status <> ? AND o.expected_on < ? THEN o.id END) AS overdue', [$draft, $today])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN o.status = ? THEN o.id END) AS drafts', [$draft])
+            ->first() ?? (object) ['open_orders' => 0, 'value_cents' => 0, 'overdue' => 0, 'drafts' => 0];
     }
 }

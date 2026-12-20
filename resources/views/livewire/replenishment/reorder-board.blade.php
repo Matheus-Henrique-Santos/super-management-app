@@ -17,6 +17,8 @@
         <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
+    <x-draft-orders-notice :count="$pendingDrafts" />
+
     @forelse ($groups as $group)
         <section class="grupo-reposicao" wire:key="group-{{ $group['warehouse']->id }}-{{ $group['supplier']?->id ?? 0 }}">
             <h2>{{ $group['warehouse']->code }} · {{ $group['supplier']?->displayName() ?? 'Sem fornecedor cadastrado' }}</h2>
@@ -57,6 +59,6 @@
             @endif
         </section>
     @empty
-        <p>Nada abaixo do mínimo. O estoque está em dia.</p>
+        <p>Nada abaixo do mínimo, contando o que já está a caminho em pedidos abertos.</p>
     @endforelse
 </div>

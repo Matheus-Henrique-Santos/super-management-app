@@ -41,6 +41,8 @@ class PurchaseOrderTable extends Component
         return view('livewire.purchase-orders.purchase-order-table', [
             'orders' => $this->orders(),
             'statuses' => PurchaseOrderStatus::options(),
+            // Looking at the drafts already, or at everything: no need to point at them.
+            'pendingDrafts' => $this->status === 'abertos' ? PurchaseOrder::query()->draft()->count() : 0,
             'canCreate' => Gate::allows('create', PurchaseOrder::class),
         ]);
     }

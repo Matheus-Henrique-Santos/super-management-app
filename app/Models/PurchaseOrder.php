@@ -153,6 +153,16 @@ class PurchaseOrder extends Model
         $query->whereIn('status', [PurchaseOrderStatus::Submitted, PurchaseOrderStatus::PartiallyReceived]);
     }
 
+    /**
+     * Orders written but not sent to the supplier yet.
+     *
+     * @param  Builder<PurchaseOrder>  $query
+     */
+    public function scopeDraft(Builder $query): void
+    {
+        $query->where('status', PurchaseOrderStatus::Draft);
+    }
+
     protected static function booted(): void
     {
         // Last line of defence: even a forceFill cannot skip the life cycle.
