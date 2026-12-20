@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Audit\ActivityLogController;
 use App\Http\Controllers\Auth\AcceptInvitationController;
+use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\RegisteredTenantController;
+use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Inventory\StockController;
 use App\Http\Controllers\Inventory\WarehouseController;
@@ -51,10 +54,26 @@ Route::middleware('guest')->group(function () {
     });
 });
 
+// Not for guests only: the link in the e-mail, and asking for another when it expired,
+// must work in a browser that is signed in.
+Route::get('/esqueci-minha-senha', [ForgotPasswordController::class, 'create'])->name('password.request');
+Route::post('/esqueci-minha-senha', [ForgotPasswordController::class, 'store'])
+    ->middleware('throttle:password-email')
+    ->name('password.email');
+Route::get('/redefinir-senha/{token}', [ResetPasswordController::class, 'edit'])->name('password.reset');
+Route::post('/redefinir-senha', [ResetPasswordController::class, 'update'])
+    ->middleware('throttle:password-reset')
+    ->name('password.update');
+
 Route::middleware('auth')->group(function () {
     Route::post('/sair', [SessionController::class, 'destroy'])->name('logout');
 
     Route::get('/painel', DashboardController::class)->name('dashboard');
+
+    Route::get('/conta/senha', [PasswordController::class, 'edit'])->name('account.password.edit');
+    Route::put('/conta/senha', [PasswordController::class, 'update'])
+        ->middleware('throttle:password-change')
+        ->name('account.password.update');
 
     Route::get('/equipe', TeamController::class)->middleware('can:view-team')->name('team.index');
 

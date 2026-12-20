@@ -63,7 +63,7 @@ Uma única imagem roda nos três papéis (`CONTAINER_ROLE`): `app` (Apache, migr
 
 ### Validar no seu PC
 
-Um comando sobe a stack (se ainda não estiver no ar) e percorre, num Chromium de verdade, os mesmos fluxos do e2e do CI com o login **Matheus / 123**: página inicial e login (senha errada e certa), fornecedor com CNPJ inválido e válido, filial, produto com custo por fornecedor, pedido de compra do rascunho ao recebimento, saldo no estoque, reposição, auditoria, equipe, token de API criado na tela (permissões e revogação) e as telas principais no celular.
+Um comando sobe a stack (se ainda não estiver no ar) e percorre, num Chromium de verdade, os mesmos fluxos do e2e do CI com o login **Matheus / 123**: página inicial e login (senha errada e certa), senha esquecida e trocada (com o outro navegador desconectado), fornecedor com CNPJ inválido e válido, filial, produto com custo por fornecedor, pedido de compra do rascunho ao recebimento, saldo no estoque, reposição, auditoria, equipe, token de API criado na tela (permissões e revogação) e as telas principais no celular.
 
 ```bash
 ./dev.sh validate          # WSL / Linux
@@ -78,7 +78,7 @@ Precisa, além do Docker, do **Node.js 20+** (Windows: `winget install OpenJS.No
 Ao final aparece o resumo e onde está o resultado, numa pasta nova por execução (fora do Git):
 
 ```text
-Validação: 4/4 fluxos ok
+Validação: 5/5 fluxos ok
 Relatório: validacao/2026-12-17_2110/relatorio/index.html
 Prints:    validacao/2026-12-17_2110/screenshots
 ```
@@ -153,6 +153,7 @@ flowchart LR
 - Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante. Cada mensagem é gravada e segue por e-mail, em fila, para o endereço de `CONTACT_INBOX`; responder a esse e-mail fala direto com o visitante.
 - **Multi-tenancy em banco único**: cada empresa é um `Tenant`; registros de negócio carregam `tenant_id` e usam a trait `BelongsToTenant` (escopo global, preenchimento automático, bloqueio de troca de empresa).
 - Cadastro em `/cadastro` cria empresa + dono numa transação (CNPJ opcional, gravado só com dígitos, único). Login em `/entrar` com bloqueio após 5 tentativas por e-mail + IP; logout em `/sair`; painel da empresa em `/painel`.
+- **Senha**: "Esqueci minha senha" por e-mail (mesma resposta para endereço sem conta, link de 60 minutos que vale uma vez, criptografado na fila) e troca em `/conta/senha` pedindo a atual. A senha nova desconecta os outros aparelhos e gera um aviso por e-mail; os tokens de API, que são das integrações da empresa, continuam valendo. Na stack local, o login `Matheus` volta à senha `123` sempre que o app reinicia.
 - **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
 - **Fornecedores** em `/fornecedores`: lista Livewire com busca por nome, nome fantasia (acentos não fazem diferença) ou CNPJ (com ou sem pontuação), paginação e lixeira; cadastro e edição com CNPJ validado, inclusive no formato alfanumérico; operador só consulta.
 - **Produtos** em `/produtos`: SKU único por empresa, preço em centavos, unidade, estoque mínimo/máximo, dimensões e peso; custo, prazo de entrega e código no fornecedor para cada fornecedor que vende o item; busca por nome (sem diferenciar acentos) ou SKU, lixeira (só vai para lá produto sem saldo e fora de pedidos em andamento); operador só consulta.

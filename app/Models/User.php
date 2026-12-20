@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Audit\Auditable;
 use App\Enums\TenantRole;
+use App\Notifications\ResetPasswordLink;
 use App\Tenancy\Exceptions\TenancyViolation;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use SensitiveParameter;
 
 /**
  * A person who signs in. Users are not tenant-scoped (login happens before a tenant
@@ -57,6 +59,16 @@ class User extends Authenticatable
         static::deleting(function (User $user): void {
             $user->tokens()->delete();
         });
+    }
+
+    /**
+     * Called by the password broker with the plain token, the only time it exists.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordLink($token));
     }
 
     /**
