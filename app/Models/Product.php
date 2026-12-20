@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Audit\Auditable;
 use App\Enums\ProductUnit;
 use App\Support\Money;
+use App\Support\Unaccented;
 use App\Tenancy\BelongsToTenant;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -103,7 +104,7 @@ class Product extends Model
     }
 
     /**
-     * Matches name or SKU.
+     * Matches name (accents and case ignored) or SKU.
      *
      * @param  Builder<Product>  $query
      */
@@ -115,10 +116,10 @@ class Product extends Model
             return;
         }
 
-        $pattern = '%'.addcslashes($term, '%_\\').'%';
+        $pattern = '%'.addcslashes(Unaccented::term($term), '%_\\').'%';
 
         $query->where(function ($query) use ($pattern, $term): void {
-            $query->whereLike('name', $pattern)
+            $query->whereLike(new Unaccented($query->qualifyColumn('name')), $pattern)
                 ->orWhereLike('sku', '%'.addcslashes(self::normalizeSku($term), '%_\\').'%');
         });
     }

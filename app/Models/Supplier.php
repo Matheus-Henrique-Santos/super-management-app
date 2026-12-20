@@ -6,6 +6,7 @@ use App\Audit\Auditable;
 use App\Casts\AsCnpj;
 use App\Enums\BrazilianState;
 use App\Support\Cnpj;
+use App\Support\Unaccented;
 use App\Tenancy\BelongsToTenant;
 use Database\Factories\SupplierFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -55,7 +56,8 @@ class Supplier extends Model
     }
 
     /**
-     * Matches legal name, trade name or CNPJ (typed with or without punctuation).
+     * Matches legal name or trade name (accents and case ignored), or CNPJ (typed with or
+     * without punctuation).
      *
      * @param  Builder<Supplier>  $query
      */
@@ -67,11 +69,12 @@ class Supplier extends Model
             return;
         }
 
-        $pattern = '%'.addcslashes($term, '%_\\').'%';
+        $pattern = '%'.addcslashes(Unaccented::term($term), '%_\\').'%';
         $cnpjFragment = Cnpj::normalize($term);
 
         $query->where(function ($query) use ($pattern, $cnpjFragment): void {
-            $query->whereLike('name', $pattern)->orWhereLike('trade_name', $pattern);
+            $query->whereLike(new Unaccented($query->qualifyColumn('name')), $pattern)
+                ->orWhereLike(new Unaccented($query->qualifyColumn('trade_name')), $pattern);
 
             if (preg_match('/^[0-9A-Z]+$/', $cnpjFragment) === 1) {
                 $query->orWhereLike('cnpj', '%'.$cnpjFragment.'%');
