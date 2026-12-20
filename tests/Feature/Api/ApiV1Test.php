@@ -183,11 +183,37 @@ describe('stock', function () {
         $this->withToken($token)
             ->getJson('/api/v1/stock-levels?below_minimum=1')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.warehouse.code', 'LOJA')
             ->assertJsonPath('data.0.product.sku', 'CX-40')
             ->assertJsonPath('data.0.quantity', 4)
-            ->assertJsonPath('data.0.below_minimum', true);
+            ->assertJsonPath('data.0.below_minimum', true)
+            ->assertJsonPath('data.1.product.sku', 'FITA-48')
+            ->assertJsonPath('data.1.quantity', 0);
+    });
+
+    it('reports shortages of products that never moved and leaves deleted ones out', function () {
+        $never = Product::factory()->for($this->tenant)->create(['sku' => 'NOVO', 'min_stock' => 20, 'max_stock' => 40]);
+        $this->caixa->delete();
+
+        $response = $this->withToken(apiTokenFor($this->owner, ['stock:read']))
+            ->getJson('/api/v1/stock-levels?below_minimum=1&per_page=2')
+            ->assertOk()
+            // FITA-48 has no balance in LOJA; NOVO has none anywhere.
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonMissing(['sku' => 'CX-40'])
+            ->assertJsonMissing(['sku' => 'ALHEIO-1']);
+
+        expect($response->json('data.0.quantity'))->toBe(0)
+            ->and($response->json('data.0.below_minimum'))->toBeTrue()
+            ->and($response->json('data.0.updated_at'))->toBeNull();
+
+        $this->getJson("/api/v1/stock-levels?below_minimum=1&product_id={$never->id}&warehouse_id={$this->loja->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.product.sku', 'NOVO')
+            ->assertJsonPath('data.0.warehouse.code', 'LOJA');
     });
 
     it('lists warehouses', function () {

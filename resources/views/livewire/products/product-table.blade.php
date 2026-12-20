@@ -14,6 +14,10 @@
         <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
+    @error('delete')
+        <div class="alerta-erro" role="alert">{{ $message }}</div>
+    @enderror
+
     @if ($products->isEmpty())
         <p>{{ $trashed ? 'A lixeira está vazia.' : ($search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.') }}</p>
     @else

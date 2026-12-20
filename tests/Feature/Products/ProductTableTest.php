@@ -1,12 +1,19 @@
 <?php
 
+use App\Actions\Purchasing\CreatePurchaseOrder;
+use App\Actions\Purchasing\ReceivePurchaseOrder;
+use App\Actions\Purchasing\SubmitPurchaseOrder;
 use App\Enums\TenantRole;
+use App\Inventory\StockLedger;
 use App\Livewire\Products\ProductTable;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -72,6 +79,36 @@ it('moves a product to the trash and restores it', function () {
         ->assertSee('A lixeira está vazia.');
 
     expect($product->fresh()->trashed())->toBeFalse();
+});
+
+it('refuses to delete a product with stock or in an order in progress, and says why', function () {
+    $this->actingAs($this->manager);
+    $warehouse = Warehouse::factory()->for($this->tenant)->create(['code' => 'MATRIZ']);
+    $supplier = Supplier::factory()->for($this->tenant)->create();
+    $product = Product::factory()->for($this->tenant)->create(['sku' => 'CX-40']);
+
+    $order = app(CreatePurchaseOrder::class)->handle($supplier, $warehouse, [
+        ['product' => $product, 'quantity' => 5, 'unit_cost' => Money::parse('1,00')],
+    ]);
+
+    $table = Livewire::test(ProductTable::class)
+        ->call('delete', $product->id)
+        ->assertSee('CX-40 está em pedido de compra em andamento (PC-000001)');
+
+    app(SubmitPurchaseOrder::class)->handle($order);
+    app(ReceivePurchaseOrder::class)->handle($order, [(int) $order->items()->value('id') => 5], (string) Str::uuid());
+
+    $table->call('delete', $product->id)
+        ->assertSee('CX-40 ainda tem saldo em MATRIZ')
+        ->assertDontSee('em andamento');
+
+    expect($product->fresh()->trashed())->toBeFalse();
+
+    app(StockLedger::class)->issue($product, $warehouse, 5, 'Baixa');
+
+    $table->call('delete', $product->id)->assertHasNoErrors()->assertDontSee('ainda tem saldo');
+
+    expect($product->fresh()->trashed())->toBeTrue();
 });
 
 it('re-checks permissions on every action', function (string $action) {
