@@ -93,6 +93,39 @@ it('shows roles by name, names removed records and formats dates inside the diff
         ->assertSee('10/12/2026 → 12/12/2026');
 });
 
+it('names who created an order, even after they left the team', function () {
+    $draft = fn (User $by) => app(CreatePurchaseOrder::class)->handle($this->supplier, $this->warehouse, [
+        ['product' => $this->product, 'quantity' => 1, 'unit_cost' => Money::parse('1,00')],
+    ], $by);
+    $former = User::factory()->for($this->tenant)->manager()->create(['name' => 'Gil Gestor']);
+
+    $draft($this->owner);
+    $this->actingAs($former);
+    $draft($former);
+    $this->actingAs($this->owner);
+    $former->delete();
+
+    // Someone of another company, whose name must never show up here.
+    $stranger = User::factory()->for(Tenant::factory()->create())->owner()->create(['name' => 'Pessoa Alheia']);
+    DB::table('activity_log')->insert([
+        'tenant_id' => $this->tenant->id,
+        'action' => 'created',
+        'subject_type' => AuditSubject::PurchaseOrder->value,
+        'subject_id' => 997,
+        'subject_label' => 'PC-000997',
+        'diff' => json_encode(['after' => ['created_by' => $stranger->id]]),
+        'created_at' => now(),
+    ]);
+
+    $text = preg_replace('/\s+/', ' ', strip_tags(Livewire::test(ActivityLog::class)->html()));
+
+    expect($text)->toContain('Criado por: Olga Dona')
+        ->toContain('Criado por: Gil Gestor')
+        ->toContain("Criado por: #{$stranger->id} (removido)")
+        ->not->toContain('created_by')
+        ->not->toContain('Pessoa Alheia');
+});
+
 it('loads the names of referenced records in a fixed number of queries', function () {
     $draft = fn () => app(CreatePurchaseOrder::class)->handle($this->supplier, $this->warehouse, [
         ['product' => $this->product, 'quantity' => 1, 'unit_cost' => Money::parse('1,00')],

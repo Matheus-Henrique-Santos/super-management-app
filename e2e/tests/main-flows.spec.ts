@@ -172,6 +172,14 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
         expect(response?.status(), path).toBe(200);
         await shot(page, name);
     }
+
+    await page.goto('/auditoria');
+    await expect(page.getByText('Criado por:').first()).toBeVisible();
+    await expect(page.getByText('created_by')).toHaveCount(0);
+    // Clearing sits next to the filters, not on a line of its own.
+    const until = await page.getByLabel('Até').boundingBox();
+    const clear = await page.getByRole('button', { name: 'Limpar filtros' }).boundingBox();
+    expect(Math.abs((until!.y + until!.height / 2) - (clear!.y + clear!.height / 2))).toBeLessThan(8);
 });
 
 test('API with a token created on the tokens page', async ({ page, request }) => {
