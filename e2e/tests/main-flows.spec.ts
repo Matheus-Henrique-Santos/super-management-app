@@ -10,13 +10,38 @@ const supplier = { name: `Fornecedor E2E ${run} Ltda`, tradeName: `E2E Supriment
 const warehouse = { code: `E2E${run}`, name: `Depósito E2E ${run}` };
 const product = { sku: `E2E-${run}`, name: `Caixa organizadora E2E ${run}` };
 
+/** Where the stack delivers its e-mails; validate passes the port when it is not the default. */
+const MAILPIT_URL = `http://localhost:${process.env.MAILPIT_PORT ?? '8035'}`;
+
 test.describe.configure({ mode: 'serial' });
 
 test.afterAll(() => expectAccessibleScreens());
 
-test('public pages and login errors', async ({ page }) => {
+test('public pages and login errors', async ({ page, request }) => {
     await page.goto('/');
     await shot(page, '01-home');
+
+    // The contact message reaches the team's inbox (queue worker and Mailpit of the stack).
+    await page.goto('/contato');
+    await page.getByLabel('Nome').fill(`Visitante ${run}`);
+    await page.getByLabel('Telefone').fill('(11) 98765-4321');
+    await page.getByLabel('E-mail').fill(`visitante${run}@example.com`);
+    await page.getByLabel('Motivo do contato').selectOption({ label: 'Dúvida' });
+    await page.getByLabel('Mensagem').fill('Gostaria de saber como funciona o estoque por filial.');
+    await page.getByRole('button', { name: 'ENVIAR' }).click();
+    await expect(page.getByRole('status')).toContainText('Mensagem enviada!');
+    await shot(page, '01b-contato-enviado');
+
+    await expect
+        .poll(
+            async () => {
+                const inbox = await request.get(`${MAILPIT_URL}/api/v1/search`, { params: { query: `subject:"Visitante ${run}"` } });
+                const { messages } = (await inbox.json()) as { messages: { Subject: string; ReplyTo: { Address: string }[] }[] };
+                return messages.map((m) => [m.Subject, m.ReplyTo[0].Address]);
+            },
+            { message: 'contact e-mail in Mailpit', timeout: 30_000 },
+        )
+        .toEqual([[`Dúvida pelo site: Visitante ${run}`, `visitante${run}@example.com`]]);
 
     await page.goto('/entrar');
     await page.getByLabel('E-mail ou usuário').fill('Matheus');

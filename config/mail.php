@@ -115,4 +115,16 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Contact Form Inbox
+    |--------------------------------------------------------------------------
+    |
+    | Who receives the messages sent through the public contact form. Without
+    | an address they are only stored, and each one leaves a warning in the log.
+    |
+    */
+
+    'contact_inbox' => env('CONTACT_INBOX'),
+
 ];

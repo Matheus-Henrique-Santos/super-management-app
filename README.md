@@ -50,7 +50,7 @@ Os dois scripts conferem se o Docker e o Compose v2 estão instalados e rodando,
 |---|---|
 | App | <http://localhost:8010> |
 | Login | **`Matheus`** / **`123`** (ou `gestor@example.com` / `password`) |
-| E-mails (convites, alertas de reposição) | <http://localhost:8035> (Mailpit) |
+| E-mails (convites, alertas de reposição, contato do site) | <http://localhost:8035> (Mailpit) |
 | Parar | `./dev.sh down` ou `.\dev.ps1 -Acao Down` (o banco é mantido) |
 
 Outros comandos: `./dev.sh status` (containers e se o app responde), `./dev.sh logs [serviço]`, `./dev.sh reset` (apaga o banco e recria os dados de exemplo; pede confirmação). No Windows: `.\dev.ps1 -Acao Status`, `-Acao Logs [-Servico queue]` e `-Acao Reset [-Sim]`. No WSL, mantenha o projeto dentro do Linux (ex.: `~/projetos`), não em `/mnt/c` — o script avisa, porque o Docker fica bem mais lento lá.
@@ -150,7 +150,7 @@ flowchart LR
 ## Funcionalidades
 
 - Site institucional (início, sobre nós, contato) com layout Blade único, rodapé compartilhado e página 404 própria.
-- Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante.
+- Formulário de contato validado por Form Request, com mensagens em português, normalização de nome/e-mail, motivo como enum (`duvida`, `elogio`, `reclamacao`) e limite de 5 envios por minuto por visitante. Cada mensagem é gravada e segue por e-mail, em fila, para o endereço de `CONTACT_INBOX`; responder a esse e-mail fala direto com o visitante.
 - **Multi-tenancy em banco único**: cada empresa é um `Tenant`; registros de negócio carregam `tenant_id` e usam a trait `BelongsToTenant` (escopo global, preenchimento automático, bloqueio de troca de empresa).
 - Cadastro em `/cadastro` cria empresa + dono numa transação (CNPJ opcional, gravado só com dígitos, único). Login em `/entrar` com bloqueio após 5 tentativas por e-mail + IP; logout em `/sair`; painel da empresa em `/painel`.
 - **Papéis e convites**: proprietário, gestor e operador por empresa; equipe em `/equipe` (gestor só visualiza, operador recebe 403); convite por e-mail com link assinado que expira em 7 dias e vale uma vez; troca de papel e remoção de membros sem deixar a empresa sem proprietário.
