@@ -102,7 +102,7 @@ validate() {
     command -v node > /dev/null 2>&1 \
         || fail "Node.js não encontrado (a validação usa o Playwright). Instale o Node 20+ (ex.: nvm install --lts)."
     app_answers || up
-    node e2e/validate.mjs --base-url "$URL"
+    MAILPIT_PORT="$MAILPIT_PORT" node e2e/validate.mjs --base-url "$URL"
 }
 
 case "$ACTION" in

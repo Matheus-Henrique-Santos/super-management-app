@@ -2,6 +2,14 @@
 
 use App\Enums\ContactReason;
 use App\Models\ContactMessage;
+use App\Notifications\ContactMessageReceived;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
+
+beforeEach(function () {
+    Notification::fake();
+    config(['mail.contact_inbox' => 'contato@supergestao.test']);
+});
 
 function validContact(array $overrides = []): array
 {
@@ -30,6 +38,35 @@ it('stores a valid contact message and confirms it', function () {
     $this->get(route('site.contato'))->assertSee('Mensagem enviada!');
 });
 
+it('e-mails the message to the team inbox, ready to be answered', function () {
+    $this->post(route('site.contato.store'), validContact([
+        'reason' => ContactReason::Complaint->value,
+        'message' => "Primeira linha\n[clique aqui](https://golpe.example) <b>negrito</b>",
+    ]))->assertSessionHasNoErrors();
+
+    Notification::assertSentOnDemand(ContactMessageReceived::class, function (ContactMessageReceived $notification, array $channels, AnonymousNotifiable $notifiable) {
+        $mail = $notification->toMail($notifiable);
+        $html = (string) $mail->render();
+
+        expect($channels)->toBe(['mail'])
+            ->and($notifiable->routeNotificationFor('mail'))->toBe('contato@supergestao.test')
+            ->and($mail->subject)->toBe('Reclamação pelo site: Maria Souza')
+            ->and($mail->replyTo)->toBe([['maria@example.com', 'Maria Souza']])
+            ->and($html)->toContain('(11) 98765-4321', 'Primeira linha', '[clique aqui](https://golpe.example)', '&lt;b&gt;negrito&lt;/b&gt;');
+
+        return true;
+    });
+});
+
+it('keeps the message when no inbox is configured', function () {
+    config(['mail.contact_inbox' => null]);
+
+    $this->post(route('site.contato.store'), validContact())->assertSessionHasNoErrors()->assertSessionHas('status');
+
+    Notification::assertNothingSent();
+    expect(ContactMessage::count())->toBe(1);
+});
+
 it('normalizes the name and e-mail before saving', function () {
     $this->post(route('site.contato.store'), validContact([
         'name' => '  Maria Souza  ',
@@ -56,6 +93,7 @@ it('rejects an invalid contact message', function (array $overrides, string $fie
         ->assertSessionHasErrors($field);
 
     expect(ContactMessage::count())->toBe(0);
+    Notification::assertNothingSent();
 })->with([
     'missing name' => [['name' => ''], 'name'],
     'name too long' => [['name' => str_repeat('a', 51)], 'name'],
