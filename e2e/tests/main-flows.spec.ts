@@ -8,7 +8,7 @@ import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, 
 const run = String(Date.now()).slice(-6);
 const supplier = { name: `Fornecedor E2E ${run} Ltda`, tradeName: `E2E Suprimentos ${run}`, cnpj: cnpj(`7${run}1`) };
 const warehouse = { code: `E2E${run}`, name: `Depósito E2E ${run}` };
-const product = { sku: `E2E-${run}`, name: `Caixa organizadora E2E ${run}` };
+const product = { sku: `E2E-${run}`, name: `Caixa E2E organização ${run}` };
 
 /** Where the stack delivers its e-mails; validate passes the port when it is not the default. */
 const MAILPIT_URL = `http://localhost:${process.env.MAILPIT_PORT ?? '8035'}`;
@@ -96,6 +96,9 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await shot(page, '07-produto-form');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/produtos$/);
+    // The name without its accent finds it too.
+    await page.goto(`/produtos?busca=${encodeURIComponent(`e2e organizacao ${run}`)}`);
+    await expect(page.getByText(product.sku).first()).toBeVisible();
     await page.goto(`/produtos?busca=${product.sku}`);
     await expect(page.getByText(product.sku).first()).toBeVisible();
     await shot(page, '08-produtos');
@@ -112,6 +115,13 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await expect(page).toHaveURL(/\/compras\/\d+$/);
     await expect(page.locator('.alerta-sucesso')).toContainText('criado como rascunho');
 
+    // While it is only a draft, the dashboard reminds that nobody sent it.
+    const orderUrl = page.url();
+    await page.goto('/painel');
+    await expect(page.getByText(/rascunho/i).first()).toBeVisible();
+    await shot(page, '09b-painel-rascunho');
+    await page.goto(orderUrl);
+
     await page.getByRole('button', { name: 'Enviar ao fornecedor' }).click();
     const receiving = page.getByLabel(`Quantidade recebida de ${product.name}`);
     await expect(receiving).toBeVisible();
@@ -127,6 +137,11 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     const row = page.getByRole('row').filter({ hasText: product.sku });
     await expect(row.first()).toBeVisible();
     await expect(row.first()).toContainText('10');
+    // Its history, filtered: the receipt that came from the purchase order.
+    await selectByText(page.getByLabel('Movimentações de'), product.sku);
+    const history = page.getByRole('region', { name: 'Movimentações' });
+    await expect(history.getByRole('row')).toHaveCount(2);
+    await expect(history.getByRole('row').nth(1)).toContainText('+10');
     await shot(page, '11-estoque');
 
     for (const [path, name] of [

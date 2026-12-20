@@ -107,13 +107,23 @@
             {{ $products->links('pagination.lista') }}
         @endif
 
-        <h2>Últimas movimentações em {{ $warehouse->code }}</h2>
+        <h2>Movimentações em {{ $warehouse->code }}</h2>
 
-        @if ($movements->isEmpty())
-            <p>Nenhuma movimentação registrada nesta filial.</p>
+        <div class="barra-filtros">
+            <label for="movement-filter">Movimentações de</label>
+            <select id="movement-filter" wire:model.live="movementProduct" class="borda-preta">
+                <option value="">Todos os produtos</option>
+                @foreach ($movementProducts as $option)
+                    <option value="{{ $option->id }}">{{ $option->sku }} — {{ $option->name }}{{ $option->trashed() ? ' (excluído)' : '' }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        @if ($movements === null || $movements->isEmpty())
+            <p>{{ $movementProduct !== '' ? 'Nenhuma movimentação deste produto nesta filial.' : 'Nenhuma movimentação registrada nesta filial.' }}</p>
         @else
-            <x-table-scroll label="Últimas movimentações">
-                <table class="tabela-equipe">
+            <x-table-scroll label="Movimentações">
+                <table wire:loading.class="lista-carregando" class="tabela-equipe">
                     <thead>
                         <tr><th>Data</th><th>Operação</th><th>Produto</th><th>Quantidade</th><th>Saldo após</th><th>Motivo</th><th>Por</th></tr>
                     </thead>
@@ -132,6 +142,8 @@
                     </tbody>
                 </table>
             </x-table-scroll>
+
+            {{ $movements->links('pagination.lista', ['label' => 'Páginas das movimentações']) }}
         @endif
     @endif
 </div>

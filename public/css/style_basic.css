@@ -350,6 +350,10 @@ button:hover {
     margin-bottom: 12px;
 }
 
+.barra-filtros select {
+    max-width: 100%;
+}
+
 .barra-filtros input[type="search"] {
     flex: 1;
     min-width: 200px;

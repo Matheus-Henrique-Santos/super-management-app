@@ -64,6 +64,22 @@ it('searches by name or SKU', function () {
         ->assertSee('Nenhum produto encontrado.');
 });
 
+it('searches names without regard to accents', function (string $search, array $found) {
+    Product::factory()->for($this->tenant)->create(['name' => 'Caixa de papelão']);
+    Product::factory()->for($this->tenant)->create(['name' => 'Açúcar orgânico']);
+    Product::factory()->for($this->tenant)->create(['name' => 'Cafe torrado']);
+
+    Livewire::actingAs($this->manager)
+        ->test(ProductTable::class)
+        ->set('search', $search)
+        ->assertViewHas('products', fn ($products) => listedProducts($products) === $found);
+})->with([
+    'typed without accents' => ['papelao', ['Caixa de papelão']],
+    'typed with accents, saved without' => ['CAFÉ', ['Cafe torrado']],
+    'several accents, upper case' => ['ACUCAR', ['Açúcar orgânico']],
+    'wildcards are plain text' => ['c_fe', []],
+]);
+
 it('moves a product to the trash and restores it', function () {
     $product = Product::factory()->for($this->tenant)->create(['name' => 'Alfa']);
 

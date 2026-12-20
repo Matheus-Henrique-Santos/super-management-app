@@ -1,7 +1,7 @@
 {{-- Pagination of every list. Inside Livewire the wire:click handlers take over; without JavaScript the links still work. --}}
 @if ($paginator->hasPages())
     @php($pageName = $paginator->getPageName())
-    <nav class="paginacao" aria-label="Paginação">
+    <nav class="paginacao" aria-label="{{ $label ?? 'Paginação' }}">
         <p class="resumo-paginacao">
             Mostrando {{ $paginator->firstItem() }}–{{ $paginator->lastItem() }} de {{ $paginator->total() }}
         </p>
