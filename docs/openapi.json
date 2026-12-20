@@ -389,7 +389,7 @@
             "name": "below_minimum",
             "in": "query",
             "required": false,
-            "description": "Só saldos abaixo do estoque mínimo do produto.",
+            "description": "Só o que está abaixo do estoque mínimo, em cada filial, como na tela de reposição: inclui produtos que nunca tiveram movimento (quantidade 0) e ignora os excluídos.",
             "schema": {
               "type": "boolean"
             }
@@ -1036,8 +1036,12 @@
             "type": "boolean"
           },
           "updated_at": {
-            "type": "string",
-            "format": "date-time"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Nulo quando o produto nunca teve movimento na filial."
           }
         }
       },

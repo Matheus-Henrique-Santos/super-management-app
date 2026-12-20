@@ -29,7 +29,7 @@ class StockLevelResource extends JsonResource
             ],
             'quantity' => $this->quantity,
             'below_minimum' => $this->quantity < $this->product->min_stock,
-            'updated_at' => $this->updated_at->toIso8601String(),
+            'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
 }
