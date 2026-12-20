@@ -35,6 +35,11 @@ it('reports every invalid column by its CSV name', function () {
         ->and($errors['unidade'])->toContain('un, kg, g, cx, m, l');
 });
 
+it('rejects a price above the limit of one unit', function () {
+    expect((new ProductRowValidator)->validate(productCsvRow(['preco' => '7891234567895'])))
+        ->toBe(['preco' => 'O preço pode ser de no máximo R$ 10.000.000,00.']);
+});
+
 it('rejects a maximum below the minimum', function () {
     $errors = (new ProductRowValidator)->validate(productCsvRow(['estoque_minimo' => '20', 'estoque_maximo' => '5']));
 

@@ -181,3 +181,15 @@ it('counts an order due today as on time until midnight in Brasília', function 
 
     expect(app(DashboardMetrics::class)->for($this->tenant->id)->overdueOrders)->toBe(1);
 });
+
+it('still opens when the stock is worth more than anyone can type', function () {
+    $item = Product::factory()->for($this->tenant)->create(['min_stock' => 0]);
+    app(SyncProductSuppliers::class)->handle($item, [
+        $this->barato->id => ['cost' => Money::fromCents(Money::MAX_UNIT_CENTS), 'lead_time_days' => 1],
+    ]);
+
+    $this->ledger->receive($item, $this->matriz, 1_000_000);
+    $this->ledger->receive($item, $this->matriz, 1_000_000);
+
+    $this->get(route('dashboard'))->assertOk()->assertSee('R$ 20.000.000.000.000,00');
+});

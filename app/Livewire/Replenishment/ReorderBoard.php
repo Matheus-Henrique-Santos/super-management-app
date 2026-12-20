@@ -7,6 +7,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Purchasing\Exceptions\InvalidPurchaseOrder;
 use App\Purchasing\Exceptions\NothingToReorder;
 use App\Purchasing\Replenishment\ReorderPlanner;
 use App\Purchasing\Replenishment\ReorderSuggestion;
@@ -44,6 +45,10 @@ class ReorderBoard extends Component
             $order = $draft->handle($warehouse, $supplier, $this->user());
         } catch (NothingToReorder) {
             session()->flash('error', 'Esses itens já foram pedidos ou não estão mais abaixo do mínimo. A lista foi atualizada.');
+
+            return;
+        } catch (InvalidPurchaseOrder $exception) {
+            session()->flash('error', $exception->userMessage);
 
             return;
         }

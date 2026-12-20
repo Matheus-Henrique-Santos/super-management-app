@@ -57,7 +57,7 @@ class StorePurchaseOrderRequest extends FormRequest
                     'nullable',
                     'integer',
                     'min:0',
-                    'max:'.Money::MAX_CENTS,
+                    'max:'.Money::MAX_UNIT_CENTS,
                     new SupplierCostAvailable(
                         $this->integer('supplier_id'),
                         is_array($item) && is_numeric($item['product_id'] ?? null) ? (int) $item['product_id'] : 0,

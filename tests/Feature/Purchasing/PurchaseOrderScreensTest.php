@@ -172,6 +172,45 @@ it('validates the order form', function (string $field, mixed $value, string $er
     'missing warehouse' => ['form.warehouseId', '', 'form.warehouseId'],
 ]);
 
+it('refuses a bar code typed as the unit cost instead of breaking the screens that add it up', function () {
+    Livewire::test(PurchaseOrderEditor::class)
+        ->set('form.supplierId', (string) $this->supplier->id)
+        ->set('form.warehouseId', (string) $this->warehouse->id)
+        ->set('form.lines.0.productId', (string) $this->caixa->id)
+        ->set('form.lines.0.quantity', '2')
+        ->set('form.lines.0.unitCost', '7891234567895')
+        ->call('save')
+        ->assertHasErrors(['form.lines.0.unitCost'])
+        ->assertSee('pode ser de no máximo R$ 10.000.000,00');
+
+    expect(PurchaseOrder::query()->count())->toBe(0);
+});
+
+it('refuses an order whose total goes past the limit', function () {
+    $fill = fn (string $quantity) => Livewire::test(PurchaseOrderEditor::class)
+        ->set('form.supplierId', (string) $this->supplier->id)
+        ->set('form.warehouseId', (string) $this->warehouse->id)
+        ->set('form.lines.0.productId', (string) $this->caixa->id)
+        ->set('form.lines.0.quantity', $quantity)
+        ->set('form.lines.0.unitCost', '10.000.000,00')
+        ->call('addLine')
+        ->set('form.lines.1.productId', (string) $this->fita->id)
+        ->set('form.lines.1.quantity', '1')
+        ->set('form.lines.1.unitCost', '1,00')
+        ->call('save');
+
+    $fill('1000000')
+        ->assertHasErrors(['form.lines'])
+        ->assertSee('O total do pedido passa do limite em FITA-48');
+
+    expect(PurchaseOrder::query()->count())->toBe(0);
+
+    $fill('999999')->assertHasNoErrors();
+
+    $this->get(route('purchase-orders.show', PurchaseOrder::query()->sole()))->assertOk()->assertSee('R$ 9.999.990.000.001,00');
+    $this->get(route('purchase-orders.index', ['situacao' => 'todos']))->assertOk()->assertSee('R$ 9.999.990.000.001,00');
+});
+
 it('refuses a supplier of another company', function () {
     $other = Tenant::factory()->create();
     $foreign = app(CurrentTenant::class)->runAs($other, fn () => Supplier::factory()->for($other)->create());

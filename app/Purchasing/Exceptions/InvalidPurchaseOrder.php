@@ -93,6 +93,15 @@ final class InvalidPurchaseOrder extends InvalidArgumentException
         );
     }
 
+    public static function totalTooLarge(Product $product): self
+    {
+        return new self(
+            "The order total goes past the supported limit at [{$product->sku}].",
+            self::FIELD_LINES,
+            "O total do pedido passa do limite em {$product->sku}: confira a quantidade e o custo unitário.",
+        );
+    }
+
     public static function nothingToReceive(): self
     {
         return new self(

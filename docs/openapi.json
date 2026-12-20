@@ -1274,6 +1274,7 @@
                     "null"
                   ],
                   "minimum": 0,
+                  "maximum": 1000000000,
                   "description": "Omitido: usa o custo cadastrado no fornecedor."
                 }
               }

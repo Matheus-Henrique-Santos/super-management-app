@@ -291,6 +291,19 @@ describe('purchase orders', function () {
             ]);
     });
 
+    it('answers 422 and records nothing when the cost is absurd', function () {
+        $this->withToken(apiTokenFor($this->owner, ['purchasing:write']))
+            ->postJson('/api/v1/purchase-orders', [
+                'supplier_id' => $this->supplier->id,
+                'warehouse_id' => $this->matriz->id,
+                'items' => [['product_id' => $this->fita->id, 'quantity' => 2, 'unit_cost_cents' => 789_123_456_789_500]],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['items.0.unit_cost_cents']);
+
+        expect(PurchaseOrder::withoutTenancy()->count())->toBe(2);
+    });
+
     it('answers 422, not 500, when a product is deleted between validation and creation', function () {
         // Runs right after the form request validated the payload.
         app()->afterResolving(StorePurchaseOrderRequest::class, function () {
