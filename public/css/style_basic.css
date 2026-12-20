@@ -357,7 +357,8 @@ button:hover {
 
 /* As wide as their text, side by side: form fields take the whole line everywhere else. */
 .barra-filtros select,
-.barra-filtros input {
+.barra-filtros input,
+.barra-filtros button {
     width: auto;
     max-width: 100%;
     margin: 0;

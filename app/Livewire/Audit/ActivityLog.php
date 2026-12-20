@@ -92,7 +92,7 @@ class ActivityLog extends Component
     }
 
     /**
-     * Names of the suppliers and branches the page's entries point to, loaded in one
+     * Names of the suppliers, branches and members the page's entries point to, loaded in one
      * query per kind (removed records included), so the diff shows names, not ids.
      *
      * @param  array<int, Activity>  $activities
@@ -122,7 +122,31 @@ class ActivityLog extends Component
             $names['warehouse_id'] = Warehouse::query()->whereIn('id', array_unique($ids['warehouse_id']))->pluck('name', 'id')->all();
         }
 
+        if (isset($ids['created_by'])) {
+            $names['created_by'] = $this->memberNames(array_unique($ids['created_by']));
+        }
+
         return $names;
+    }
+
+    /**
+     * Someone who left the team keeps the name they had in their last entry of the log.
+     *
+     * @param  array<int, int>  $ids
+     * @return array<int, string>
+     */
+    private function memberNames(array $ids): array
+    {
+        $names = User::query()->where('tenant_id', app(CurrentTenant::class)->id())->whereIn('id', $ids)->pluck('name', 'id')->all();
+        $gone = array_diff($ids, array_keys($names));
+
+        if ($gone === []) {
+            return $names;
+        }
+
+        $last = Activity::query()->selectRaw('max(id)')->whereIn('user_id', $gone)->whereNotNull('user_name')->groupBy('user_id');
+
+        return $names + Activity::query()->whereIn('id', $last)->pluck('user_name', 'user_id')->all();
     }
 
     /** Dates typed in the filter; anything unparseable is ignored rather than failing the page. */
