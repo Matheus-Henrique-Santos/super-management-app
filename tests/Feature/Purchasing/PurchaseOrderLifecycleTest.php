@@ -18,6 +18,7 @@ use App\Support\Money;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
@@ -62,6 +63,23 @@ it('creates a draft with the supplier costs copied onto the lines', function () 
             $this->fita->id => 700,
         ])
         ->and($order->total()->cents)->toBe(100 * 390 + 10 * 700);
+});
+
+it('keeps the forecast of the buyer and leaves it blank when no lead time is known', function () {
+    $submit = app(SubmitPurchaseOrder::class);
+
+    $chosen = $submit->handle($this->create->handle($this->supplier, $this->warehouse, [
+        ['product' => $this->caixa, 'quantity' => 1],
+    ], $this->manager, null, Carbon::parse('2026-12-10')));
+
+    DB::table('product_supplier')->delete();
+
+    $unknown = $submit->handle($this->create->handle($this->supplier, $this->warehouse, [
+        ['product' => $this->caixa, 'quantity' => 1, 'unit_cost' => Money::parse('1,00')],
+    ]));
+
+    expect($chosen->expected_on?->toDateString())->toBe('2026-12-10')
+        ->and($unknown->expected_on)->toBeNull();
 });
 
 it('keeps the agreed cost when the supplier terms change later', function () {

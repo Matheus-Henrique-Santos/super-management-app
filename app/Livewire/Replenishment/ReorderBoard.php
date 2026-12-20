@@ -79,6 +79,9 @@ class ReorderBoard extends Component
         return view('livewire.replenishment.reorder-board', [
             'groups' => $groups,
             'warehouses' => Warehouse::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'pendingDrafts' => PurchaseOrder::query()->draft()
+                ->when($warehouse !== null, fn ($query) => $query->where('warehouse_id', $warehouse?->id))
+                ->count(),
             'canDraft' => Gate::allows('create', PurchaseOrder::class),
         ]);
     }

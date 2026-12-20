@@ -100,7 +100,8 @@ it('sums what is still to be delivered on open orders and counts the late ones',
 
     expect($snapshot->openOrders)->toBe(2)
         ->and($snapshot->openOrdersValue)->toEqual(Money::parse('40,00'))
-        ->and($snapshot->overdueOrders)->toBe(1);
+        ->and($snapshot->overdueOrders)->toBe(1)
+        ->and($snapshot->draftOrders)->toBe(1);
 });
 
 it('never counts other companies', function () {
