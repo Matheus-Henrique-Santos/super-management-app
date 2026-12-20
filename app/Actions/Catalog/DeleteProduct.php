@@ -16,13 +16,15 @@ final class DeleteProduct
     public function handle(Product $product): void
     {
         DB::transaction(function () use ($product): void {
-            // Locked like the ledger does, so a movement in progress is seen here.
+            // Every balance is locked, like the ledger does, and only then looked at: filtering in
+            // the query would skip a zero balance that a receipt in progress is about to raise.
             $warehouses = StockLevel::query()
                 ->where('product_id', $product->id)
-                ->where('quantity', '>', 0)
                 ->with('warehouse')
+                ->orderBy('warehouse_id')
                 ->lockForUpdate()
                 ->get()
+                ->filter(fn (StockLevel $level): bool => $level->quantity > 0)
                 ->map(fn (StockLevel $level): string => $level->warehouse->code)
                 ->sort()
                 ->values()

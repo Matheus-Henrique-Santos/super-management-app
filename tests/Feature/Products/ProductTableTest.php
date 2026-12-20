@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
@@ -109,6 +110,23 @@ it('refuses to delete a product with stock or in an order in progress, and says 
     $table->call('delete', $product->id)->assertHasNoErrors()->assertDontSee('ainda tem saldo');
 
     expect($product->fresh()->trashed())->toBeTrue();
+});
+
+it('locks the zero balances too, so a receipt in progress is waited for', function () {
+    $this->actingAs($this->manager);
+    $warehouse = Warehouse::factory()->for($this->tenant)->create();
+    $product = Product::factory()->for($this->tenant)->create();
+    app(StockLedger::class)->receive($product, $warehouse, 5);
+    app(StockLedger::class)->issue($product, $warehouse, 5);
+
+    DB::enableQueryLog();
+    Livewire::test(ProductTable::class)->call('delete', $product->id)->assertHasNoErrors();
+
+    $balances = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $sql): bool => str_contains($sql, 'from "stock_levels"'));
+
+    expect($balances)->toHaveCount(1)
+        ->and($balances->first())->not->toContain('"quantity"')
+        ->and(DB::getDriverName() !== 'pgsql' || str_contains($balances->first(), 'for update'))->toBeTrue();
 });
 
 it('re-checks permissions on every action', function (string $action) {
