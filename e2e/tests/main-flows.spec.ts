@@ -1,5 +1,5 @@
 import { type APIRequestContext, expect, test } from '@playwright/test';
-import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, signIn } from './helpers';
+import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, signIn, video } from './helpers';
 
 // One company, one story: register a supplier, a warehouse and a product, buy it,
 // receive it, see it in stock and read it back through the API. Unique codes per run
@@ -34,7 +34,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.afterAll(() => expectAccessibleScreens());
 
-test('public pages and login errors', async ({ page, request }) => {
+test('public pages and login errors', video('paginas-publicas-e-login'), async ({ page, request }) => {
     await page.goto('/');
     await shot(page, '01-home');
 
@@ -68,7 +68,7 @@ test('public pages and login errors', async ({ page, request }) => {
     await shot(page, '02-login-erro');
 });
 
-test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
+test('dev login, CRUDs, purchase flow and stock', video('cadastros-compra-e-estoque'), async ({ page }) => {
     await signIn(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Empresa Demo');
     await shot(page, '03-painel');
@@ -182,7 +182,7 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     expect(Math.abs((until!.y + until!.height / 2) - (clear!.y + clear!.height / 2))).toBeLessThan(8);
 });
 
-test('API with a token created on the tokens page', async ({ page, request }) => {
+test('API with a token created on the tokens page', video('token-da-api'), async ({ page, request }) => {
     await signIn(page);
     await page.goto('/equipe/tokens');
     await page.getByPlaceholder('Nome (ex.: ERP da matriz)').fill(`e2e-${run}`);
@@ -236,7 +236,7 @@ test('API with a token created on the tokens page', async ({ page, request }) =>
     expect(revoked.status()).toBe(401);
 });
 
-test('a forgotten password, and a change that signs out the other browser', async ({ page, request, browser }) => {
+test('a forgotten password, and a change that signs out the other browser', video('esqueci-e-trocar-senha'), async ({ page, request, browser }) => {
     const email = `senha${run}@example.com`;
     await page.goto('/cadastro');
     await page.getByLabel('Nome da empresa').fill(`Empresa Senha ${run}`);
@@ -308,7 +308,7 @@ test('a forgotten password, and a change that signs out the other browser', asyn
     await other.close();
 });
 
-test('phone layout of the main screens', async ({ page }) => {
+test('phone layout of the main screens', video('telas-no-celular'), async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page);
     await shot(page, '20-mobile-painel');
