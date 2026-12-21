@@ -6,11 +6,13 @@ use App\Models\User;
 use App\Notifications\PasswordChanged;
 use App\Notifications\ResetPasswordLink;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 
 beforeEach(function () {
     app()->setLocale('pt_BR');
@@ -92,7 +94,11 @@ it('limits the requests for links per IP', function () {
         $this->post(route('password.email'), ['email' => "pessoa{$i}@example.com"])->assertRedirect();
     }
 
-    $this->post(route('password.email'), ['email' => 'pessoa6@example.com'])->assertTooManyRequests();
+    $this->post(route('password.email'), ['email' => 'pessoa6@example.com'])
+        ->assertTooManyRequests()
+        ->assertSee('Muitas tentativas seguidas')
+        ->assertSee('Aguarde um minuto e tente de novo.')
+        ->assertDontSee('Too Many Requests');
     $this->get(route('password.request'))->assertOk();
 });
 
@@ -219,4 +225,14 @@ it('keeps visitors out of the change, and lets who is signed in ask for another 
     $this->get(route('account.password.edit'))->assertRedirect(route('login'));
     $this->get(route('login'))->assertSee(route('password.request'));
     $this->actingAs($this->user)->get(route('password.request'))->assertOk();
+});
+
+it('explains in Portuguese that a form left open too long expired', function () {
+    Route::post('/_formulario-vencido', fn () => throw new TokenMismatchException)->middleware('web');
+
+    $this->post('/_formulario-vencido')
+        ->assertStatus(419)
+        ->assertSee('A página ficou aberta tempo demais')
+        ->assertSee('nada foi enviado')
+        ->assertDontSee('Page Expired');
 });

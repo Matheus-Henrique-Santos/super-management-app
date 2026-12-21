@@ -325,5 +325,14 @@ test('phone layout of the main screens', video('telas-no-celular'), async ({ pag
         await shot(page, name);
     }
 
+    // Audit and stock rows are cards on a phone: every cell, with its column name, inside the screen.
+    for (const [path, column] of [['/auditoria', 'Alterações'], ['/estoque', 'Situação']] as const) {
+        await page.goto(path);
+        const cell = page.locator(`.tabela-cartoes td[data-label="${column}"]`).first();
+        await expect(cell).toBeVisible();
+        const box = await cell.boundingBox();
+        expect(box && box.x + box.width, `${column} goes past the right edge on ${path}`).toBeLessThanOrEqual(390);
+    }
+
     await page.getByRole('button', { name: /sair/i }).first().click().catch(() => undefined);
 });
