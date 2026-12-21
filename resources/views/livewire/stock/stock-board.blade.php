@@ -77,7 +77,7 @@
             <p>{{ $search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.' }}</p>
         @else
             <x-table-scroll label="Saldo por produto">
-                <table wire:loading.class="lista-carregando" class="tabela-equipe">
+                <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-cartoes">
                     <thead>
                         <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mín./máx.</th><th>Situação</th></tr>
                     </thead>
@@ -85,11 +85,11 @@
                         @foreach ($products as $product)
                             @php($balance = (int) $product->balance)
                             <tr wire:key="stock-{{ $product->id }}">
-                                <td>{{ $product->sku }}</td>
-                                <td>{{ $product->name }}</td>
-                                <td>{{ $balance }} {{ $product->unit->value }}</td>
-                                <td>{{ $product->min_stock }} / {{ $product->max_stock ?? '—' }}</td>
-                                <td>
+                                <td data-label="SKU">{{ $product->sku }}</td>
+                                <td data-label="Produto">{{ $product->name }}</td>
+                                <td data-label="Saldo">{{ $balance }} {{ $product->unit->value }}</td>
+                                <td data-label="Mín./máx.">{{ $product->min_stock }} / {{ $product->max_stock ?? '—' }}</td>
+                                <td data-label="Situação">
                                     @if ($balance < $product->min_stock)
                                         <strong>Abaixo do mínimo</strong>
                                     @elseif ($product->max_stock !== null && $balance > $product->max_stock)
@@ -123,20 +123,20 @@
             <p>{{ $movementProduct !== '' ? 'Nenhuma movimentação deste produto nesta filial.' : 'Nenhuma movimentação registrada nesta filial.' }}</p>
         @else
             <x-table-scroll label="Movimentações">
-                <table wire:loading.class="lista-carregando" class="tabela-equipe">
+                <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-cartoes">
                     <thead>
                         <tr><th>Data</th><th>Operação</th><th>Produto</th><th>Quantidade</th><th>Saldo após</th><th>Motivo</th><th>Por</th></tr>
                     </thead>
                     <tbody>
                         @foreach ($movements as $movement)
                             <tr wire:key="movement-{{ $movement->id }}">
-                                <td>{{ \App\Support\LocalTime::dateTime($movement->created_at) }}</td>
-                                <td>{{ $movement->type->label() }}</td>
-                                <td>{{ $movement->product->name }}</td>
-                                <td>{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>
-                                <td>{{ $movement->balance_after }}</td>
-                                <td>{{ $movement->reason ?? '—' }}</td>
-                                <td>{{ $movement->user?->name ?? '—' }}</td>
+                                <td data-label="Data">{{ \App\Support\LocalTime::dateTime($movement->created_at) }}</td>
+                                <td data-label="Operação">{{ $movement->type->label() }}</td>
+                                <td data-label="Produto">{{ $movement->product->name }}</td>
+                                <td data-label="Quantidade">{{ $movement->quantity > 0 ? '+' : '' }}{{ $movement->quantity }}</td>
+                                <td data-label="Saldo após">{{ $movement->balance_after }}</td>
+                                <td data-label="Motivo">{{ $movement->reason ?? '—' }}</td>
+                                <td data-label="Por">{{ $movement->user?->name ?? '—' }}</td>
                             </tr>
                         @endforeach
                     </tbody>

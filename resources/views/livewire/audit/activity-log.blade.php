@@ -2,7 +2,7 @@
     <div class="barra-filtros">
         <label>
             Quem
-            <select wire:model.live="member" aria-label="Filtrar por usuário">
+            <select wire:model.live="member">
                 <option value="">Todos</option>
                 @foreach ($members as $id => $name)
                     <option value="{{ $id }}">{{ $name }}</option>
@@ -13,7 +13,7 @@
 
         <label>
             Registro
-            <select wire:model.live="subject" aria-label="Filtrar por tipo de registro">
+            <select wire:model.live="subject">
                 <option value="">Todos</option>
                 @foreach ($subjects as $value => $label)
                     <option value="{{ $value }}">{{ $label }}</option>
@@ -33,20 +33,20 @@
         <p>Nenhuma atividade encontrada.</p>
     @else
         <x-table-scroll label="Atividades">
-            <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-auditoria">
+            <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-auditoria tabela-cartoes">
                 <thead>
                     <tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Alterações</th></tr>
                 </thead>
                 <tbody>
                     @foreach ($activities as $activity)
                         <tr wire:key="activity-{{ $activity->id }}">
-                            <td>{{ \App\Support\LocalTime::dateTime($activity->created_at) }}</td>
-                            <td>{{ $activity->actorName() }}</td>
-                            <td>
+                            <td data-label="Quando">{{ \App\Support\LocalTime::dateTime($activity->created_at) }}</td>
+                            <td data-label="Quem">{{ $activity->actorName() }}</td>
+                            <td data-label="O quê">
                                 {{ $activity->action->label() }} {{ mb_strtolower($activity->subject_type->label()) }}
                                 <br><small>{{ $activity->subject_label }}</small>
                             </td>
-                            <td>
+                            <td data-label="Alterações">
                                 @php($fields = $activity->changedFields($references))
                                 @if ($fields === [])
                                     —

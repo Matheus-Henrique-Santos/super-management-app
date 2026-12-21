@@ -65,8 +65,9 @@ button:hover {
     background-color: #3f6b10;
 }
 
+/* Lighter than what is typed (#333), so an empty field does not look filled in; 5.3:1 on white. */
 ::placeholder {
-    color: #333333;
+    color: #6b6b6b;
     opacity: 1;
 }
 
@@ -546,6 +547,48 @@ button:hover {
 
     .informacao-pagina {
         padding: 0 16px;
+    }
+}
+
+/* Phones: each row of a long table becomes a card with the name of every column, so nothing
+   hides off the right edge (audit, stock). The header stays for screen readers. */
+@media (max-width: 760px) {
+    .tabela-cartoes thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    .tabela-cartoes,
+    .tabela-cartoes tbody,
+    .tabela-cartoes tr,
+    .tabela-cartoes td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabela-cartoes tr {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 8px 12px;
+        margin-bottom: 12px;
+        box-sizing: border-box;
+    }
+
+    .tabela-cartoes td {
+        border-bottom: 0;
+        padding: 4px 0;
+    }
+
+    .tabela-cartoes td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 13px;
+        font-weight: bold;
+        color: #444;
     }
 }
 
