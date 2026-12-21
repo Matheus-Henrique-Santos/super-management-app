@@ -10,7 +10,8 @@
 
     <div class="informacao-pagina">
         <p>Por segurança, este pedido foi pausado. Aguarde um minuto e tente de novo.</p>
-        <p><a href="{{ url()->previous() !== url()->current() ? url()->previous() : route('site.index') }}">Voltar</a></p>
+        {{-- A form posts to its own address: back is the form, not the home page. --}}
+        <p><a href="{{ request()->isMethod('GET') && url()->previous() === url()->current() ? route('site.index') : url()->previous() }}">Voltar</a></p>
     </div>
 </div>
 @endsection
