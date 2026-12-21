@@ -53,6 +53,18 @@ it('searches by name or CNPJ', function () {
         ->assertSee('Nenhum fornecedor encontrado.');
 });
 
+it('searches the legal and the trade name without regard to accents', function () {
+    Supplier::factory()->for($this->tenant)->create(['name' => 'Laticínios Serra Azul Ltda', 'trade_name' => null]);
+    Supplier::factory()->for($this->tenant)->create(['name' => 'JB Comércio Ltda', 'trade_name' => 'Empório São João']);
+
+    Livewire::actingAs($this->manager)
+        ->test(SupplierTable::class)
+        ->set('search', 'laticinios')
+        ->assertViewHas('suppliers', fn ($suppliers) => listedSuppliers($suppliers) === ['Laticínios Serra Azul Ltda'])
+        ->set('search', 'emporio sao')
+        ->assertViewHas('suppliers', fn ($suppliers) => listedSuppliers($suppliers) === ['JB Comércio Ltda']);
+});
+
 it('moves a supplier to the trash and restores it', function () {
     $supplier = Supplier::factory()->for($this->tenant)->create(['name' => 'Alfa Ltda']);
 

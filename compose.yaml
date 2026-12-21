@@ -36,6 +36,7 @@ x-app: &app
     MAIL_HOST: mailpit
     MAIL_PORT: 1025
     MAIL_FROM_ADDRESS: nao-responda@supergestao.test
+    CONTACT_INBOX: ${CONTACT_INBOX:-contato@supergestao.test}
 
 services:
   app:

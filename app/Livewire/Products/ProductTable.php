@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Products;
 
+use App\Actions\Catalog\DeleteProduct;
+use App\Actions\Catalog\ProductInUse;
 use App\Models\Product;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -35,16 +37,23 @@ class ProductTable extends Component
     {
         if (in_array($property, ['search', 'trashed'], true)) {
             $this->resetPage();
+            $this->resetErrorBag('delete');
         }
     }
 
-    public function delete(int $productId): void
+    public function delete(int $productId, DeleteProduct $delete): void
     {
         $product = Product::query()->find($productId) ?? abort(404);
 
         Gate::authorize('delete', $product);
 
-        $product->delete();
+        $this->resetErrorBag('delete');
+
+        try {
+            $delete->handle($product);
+        } catch (ProductInUse $exception) {
+            $this->addError('delete', $exception->userMessage);
+        }
     }
 
     public function restore(int $productId): void

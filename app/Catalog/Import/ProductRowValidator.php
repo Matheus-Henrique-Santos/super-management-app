@@ -46,6 +46,8 @@ final class ProductRowValidator
 
         if ($price === null) {
             $errors['preco'] = 'Preço inválido; use o formato 12,50 ou 1.234,56.';
+        } elseif ($price->cents > Money::MAX_UNIT_CENTS) {
+            $errors['preco'] = 'O preço pode ser de no máximo '.Money::fromCents(Money::MAX_UNIT_CENTS)->format().'.';
         }
 
         $minInput = trim($row['estoque_minimo'] ?? '');

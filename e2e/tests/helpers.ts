@@ -1,6 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 
+/** Set by `dev.sh validate video` (see playwright.config.ts). */
+const RECORDING = process.env.VALIDATE_VIDEO === '1';
+
+/** Name of the flow's video, in Portuguese (validate.mjs: videos/01-paginas-publicas-e-login.webm). */
+export function video(name: string): { annotation: { type: string; description: string } } {
+    return { annotation: { type: 'video', description: name } };
+}
+
 export const DEV_LOGIN = { username: 'Matheus', password: '123' };
 
 /**
@@ -12,6 +20,8 @@ export const DEV_LOGIN = { username: 'Matheus', password: '123' };
  * on display included).
  */
 export async function shot(page: Page, name: string): Promise<void> {
+    // A full-page capture and the audit would make the video jump: the screen only holds still.
+    if (RECORDING) return page.waitForTimeout(1_500);
     await page.screenshot({ path: `${process.env.SHOTS_DIR ?? 'screenshots'}/${name}.png`, fullPage: true });
     if (process.env.REVIEW_DIR) {
         await page.screenshot({ path: `${process.env.REVIEW_DIR}/${name}.jpg`, fullPage: true, type: 'jpeg', quality: 45 });

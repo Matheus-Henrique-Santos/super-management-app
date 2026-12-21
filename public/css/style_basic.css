@@ -175,7 +175,10 @@ button:hover {
 
 .informacao-pagina {
     text-align: center;
-    margin-top: 30px;
+    max-width: 1280px;
+    margin: 30px auto 0;
+    padding: 0 24px;
+    box-sizing: border-box;
 }
 
 .informacao-pagina p{
@@ -254,7 +257,9 @@ button:hover {
     color: #333;
     font: inherit;
     cursor: pointer;
-    padding: 14px 16px;
+    width: auto;
+    margin: 0;
+    padding: 0 16px;
 }
 
 .form-sair button:hover {
@@ -350,6 +355,15 @@ button:hover {
     margin-bottom: 12px;
 }
 
+/* As wide as their text, side by side: form fields take the whole line everywhere else. */
+.barra-filtros select,
+.barra-filtros input,
+.barra-filtros button {
+    width: auto;
+    max-width: 100%;
+    margin: 0;
+}
+
 .barra-filtros input[type="search"] {
     flex: 1;
     min-width: 200px;
@@ -422,7 +436,7 @@ button:hover {
     margin: 4px 0;
 }
 
-.aviso-painel {
+.informacao-pagina .aviso-painel {
     color: #8a5a00;
     font-size: 13px;
 }
@@ -528,6 +542,10 @@ button:hover {
 
     .titulo-pagina {
         padding: 24px 16px;
+    }
+
+    .informacao-pagina {
+        padding: 0 16px;
     }
 }
 

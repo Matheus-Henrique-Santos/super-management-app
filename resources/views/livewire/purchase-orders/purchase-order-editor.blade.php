@@ -20,6 +20,7 @@
 
         <label for="order-expected">Previsão de entrega (opcional)</label>
         <input @invalid('form.expectedOn') id="order-expected" type="date" wire:model="form.expectedOn" class="borda-preta">
+        <small>Em branco, o prazo de entrega cadastrado com o fornecedor define a data quando o pedido for enviado.</small>
         @error('form.expectedOn') <span class="erro-campo" id="{{ \App\Support\FieldError::id('form.expectedOn') }}">{{ $message }}</span> @enderror
 
         <fieldset>

@@ -2,6 +2,7 @@
 
 use App\Actions\Catalog\SyncProductSuppliers;
 use App\Enums\PurchaseOrderStatus;
+use App\Livewire\PurchaseOrders\PurchaseOrderDetail;
 use App\Livewire\Replenishment\ReorderBoard;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\Money;
 use App\Tenancy\CurrentTenant;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -58,6 +60,37 @@ it('generates a draft order and opens it', function () {
     expect($order->status)->toBe(PurchaseOrderStatus::Draft)
         ->and($order->warehouse_id)->toBe($this->matriz->id)
         ->and($order->items()->sole()->quantity)->toBe(200);
+});
+
+it('keeps a forgotten draft in sight and counts the order as late once the lead time passes', function () {
+    $this->travelTo(Carbon::parse('2026-03-10 22:30', 'America/Sao_Paulo'));
+
+    Livewire::test(ReorderBoard::class)->call('draft', $this->matriz->id, $this->supplier->id);
+
+    $order = PurchaseOrder::query()->sole();
+    $notice = '1 pedido em rascunho ainda não foi enviado ao fornecedor.';
+
+    $this->get(route('purchase-orders.index'))->assertOk()->assertSee($notice);
+    $this->get(route('dashboard'))->assertOk()->assertSee($notice);
+    $this->get(route('purchase-orders.index', ['situacao' => 'draft']))->assertOk()->assertSee($order->code())->assertDontSee($notice);
+
+    // Only the branch the draft belongs to.
+    Livewire::test(ReorderBoard::class)
+        ->set('warehouseId', $this->matriz->id)
+        ->assertSee($notice)
+        ->assertDontSee('O estoque está em dia')
+        ->set('warehouseId', $this->loja->id)
+        ->assertDontSee($notice);
+
+    Livewire::test(PurchaseOrderDetail::class, ['order' => $order])->call('submit');
+
+    // Five days of lead time, counted from today in Brasília.
+    expect($order->refresh()->expected_on->toDateString())->toBe('2026-03-15');
+
+    $this->get(route('dashboard'))->assertOk()->assertDontSee($notice)->assertDontSee('atrasado');
+
+    $this->travelTo(Carbon::parse('2026-03-16 09:00', 'America/Sao_Paulo'));
+    $this->get(route('dashboard'))->assertOk()->assertSee('1 atrasado.');
 });
 
 it('explains when the draft was already generated', function () {

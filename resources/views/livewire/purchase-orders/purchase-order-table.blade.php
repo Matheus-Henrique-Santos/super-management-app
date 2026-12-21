@@ -20,6 +20,8 @@
         <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
+    <x-draft-orders-notice :count="$pendingDrafts" />
+
     @if ($orders->isEmpty())
         <p>Nenhum pedido nesta situação.</p>
     @else

@@ -7,6 +7,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Purchasing\Exceptions\InvalidPurchaseOrder;
 use App\Purchasing\Exceptions\NothingToReorder;
 use App\Purchasing\Replenishment\ReorderPlanner;
 use App\Purchasing\Replenishment\ReorderSuggestion;
@@ -46,6 +47,10 @@ class ReorderBoard extends Component
             session()->flash('error', 'Esses itens já foram pedidos ou não estão mais abaixo do mínimo. A lista foi atualizada.');
 
             return;
+        } catch (InvalidPurchaseOrder $exception) {
+            session()->flash('error', $exception->userMessage);
+
+            return;
         }
 
         session()->flash('status', "Pedido {$order->code()} criado como rascunho. Revise e envie ao fornecedor.");
@@ -74,6 +79,9 @@ class ReorderBoard extends Component
         return view('livewire.replenishment.reorder-board', [
             'groups' => $groups,
             'warehouses' => Warehouse::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'pendingDrafts' => PurchaseOrder::query()->draft()
+                ->when($warehouse !== null, fn ($query) => $query->where('warehouse_id', $warehouse?->id))
+                ->count(),
             'canDraft' => Gate::allows('create', PurchaseOrder::class),
         ]);
     }

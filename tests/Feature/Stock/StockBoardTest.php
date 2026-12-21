@@ -179,3 +179,57 @@ it('lists the latest movements of the warehouse only', function () {
         ->assertSee('Entrada na matriz')
         ->assertDontSee('Entrada na loja');
 });
+
+it('pages through every movement of the warehouse, apart from the balances', function () {
+    foreach (range(1, StockBoard::MOVEMENTS_PER_PAGE + 1) as $i) {
+        $this->ledger->receive($this->product, $this->matriz, 1, "Lançamento nº {$i}.");
+    }
+
+    stockBoard($this->operator, ['filial' => $this->matriz->id])
+        ->assertSee('Mostrando 1–10 de 11')
+        ->assertSee('Lançamento nº 11.')
+        ->assertDontSee('Lançamento nº 1.')
+        ->call('gotoPage', 2, StockBoard::MOVEMENTS_PAGE)
+        ->assertSee('Lançamento nº 1.')
+        ->assertDontSee('Lançamento nº 11.')
+        ->assertViewHas('products', fn ($products) => $products->currentPage() === 1)
+        // A new movement is shown right away, on the first page.
+        ->set('form.productId', (string) $this->product->id)
+        ->set('form.quantity', '1')
+        ->set('form.reason', 'Lançamento novo')
+        ->call('record')
+        ->assertHasNoErrors()
+        ->assertSee('Lançamento novo');
+});
+
+it('filters the movements by product, deleted ones included', function () {
+    $other = Product::factory()->for($this->tenant)->create(['name' => 'Cola branca', 'sku' => 'COLA']);
+    Product::factory()->for($this->tenant)->create(['name' => 'Nunca movimentado', 'sku' => 'PARADO']);
+    $this->ledger->receive($this->product, $this->matriz, 5, 'Entrada da fita');
+    $this->ledger->receive($other, $this->matriz, 3, 'Entrada da cola');
+    $this->ledger->issue($other, $this->matriz, 3, 'Baixa da cola');
+    $other->delete();
+
+    stockBoard($this->operator, ['filial' => $this->matriz->id])
+        ->assertViewHas('movementProducts', fn ($products) => $products->modelKeys() === [$other->id, $this->product->id])
+        ->assertSee('COLA — Cola branca (excluído)')
+        ->set('movementProduct', (string) $other->id)
+        ->assertSee('Baixa da cola')
+        ->assertDontSee('Entrada da fita')
+        // The filter stays when switching branches, where this product never was.
+        ->set('warehouseId', $this->loja->id)
+        ->assertSee('Nenhuma movimentação deste produto nesta filial.')
+        ->set('movementProduct', '')
+        ->assertSee('Nenhuma movimentação registrada nesta filial.');
+});
+
+it('ignores a product filter of another company or that is not a product', function (string $filter) {
+    $foreign = Product::factory()->create(['name' => 'Produto alheio']);
+    $this->ledger->receive($this->product, $this->matriz, 5, 'Entrada da fita');
+
+    $component = stockBoard($this->operator, ['filial' => $this->matriz->id, 'produto' => $filter === 'foreign' ? (string) $foreign->id : $filter])
+        ->assertOk()
+        ->assertDontSee('Produto alheio');
+
+    $filter === 'foreign' ? $component->assertDontSee('Entrada da fita') : $component->assertSee('Entrada da fita');
+})->with(['foreign', 'abc']);

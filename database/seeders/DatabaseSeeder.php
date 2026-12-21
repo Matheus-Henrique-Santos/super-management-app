@@ -65,7 +65,7 @@ class DatabaseSeeder extends Seeder
 
     private function seedProducts(): void
     {
-        $supplier = fn (string $cnpj): int => Supplier::query()->where('cnpj', $cnpj)->value('id');
+        $supplier = fn (string $cnpj): int => (int) Supplier::query()->where('cnpj', $cnpj)->firstOrFail()->id;
 
         // sku => [attributes, [supplier cnpj => [cost, lead time in days]]]
         $products = [
@@ -89,6 +89,11 @@ class DatabaseSeeder extends Seeder
 
         foreach ($products as $sku => [$attributes, $terms]) {
             $product = Product::withTrashed()->firstOrCreate(['sku' => $sku], $attributes);
+
+            // The container seeds on every start: costs and suppliers edited since then stay as they are.
+            if (! $product->wasRecentlyCreated) {
+                continue;
+            }
 
             $links = [];
 

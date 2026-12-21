@@ -123,6 +123,7 @@ final class CreatePurchaseOrder
             ->pluck('cost_cents', 'product_id');
 
         $rows = [];
+        $totalCents = 0;
 
         foreach ($lines as $line) {
             $product = $line['product'];
@@ -134,6 +135,13 @@ final class CreatePurchaseOrder
                 $registered !== null => (int) $registered,
                 default => throw InvalidPurchaseOrder::missingCost($product),
             };
+
+            // Compared by division: the product itself could overflow an integer.
+            if ($costCents > 0 && $line['quantity'] > intdiv(Money::MAX_CENTS - $totalCents, $costCents)) {
+                throw InvalidPurchaseOrder::totalTooLarge($product);
+            }
+
+            $totalCents += $costCents * $line['quantity'];
 
             $rows[] = [
                 'product_id' => $product->id,

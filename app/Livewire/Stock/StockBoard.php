@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -21,7 +20,8 @@ use Livewire\WithPagination;
 
 /**
  * Stock of one warehouse: balance of every product (flagging those below the
- * minimum), the latest movements and the form to record a new one.
+ * minimum), its movements (newest first, optionally of one product) and the form to
+ * record a new one.
  *
  * Every role records receipts, issues and transfers; adjustments need the
  * `adjust-stock` gate. All checks run again on each action.
@@ -32,13 +32,20 @@ class StockBoard extends Component
 
     public const PER_PAGE = 15;
 
-    public const RECENT_MOVEMENTS = 10;
+    public const MOVEMENTS_PER_PAGE = 10;
+
+    /** The movements have their own page in the URL, apart from the balances. */
+    public const MOVEMENTS_PAGE = 'movimentos';
 
     #[Url(as: 'filial', except: 0)]
     public int $warehouseId = 0;
 
     #[Url(as: 'busca', except: '')]
     public string $search = '';
+
+    /** Product id, or empty for the movements of every product. */
+    #[Url(as: 'produto', except: '')]
+    public string $movementProduct = '';
 
     public StockMovementForm $form;
 
@@ -55,6 +62,10 @@ class StockBoard extends Component
     {
         if (in_array($property, ['search', 'warehouseId'], true)) {
             $this->resetPage();
+        }
+
+        if (in_array($property, ['movementProduct', 'warehouseId'], true)) {
+            $this->resetPage(self::MOVEMENTS_PAGE);
         }
     }
 
@@ -92,6 +103,7 @@ class StockBoard extends Component
         }
 
         $this->form->clearAfterSave();
+        $this->resetPage(self::MOVEMENTS_PAGE);
 
         session()->flash('stock-status', $recorded === null
             ? "A contagem de {$product->name} confere com o saldo; nada foi registrado."
@@ -106,7 +118,8 @@ class StockBoard extends Component
             'warehouses' => Warehouse::query()->orderBy('code')->get(),
             'warehouse' => $warehouse,
             'products' => $this->products($warehouse),
-            'movements' => $this->recentMovements($warehouse),
+            'movements' => $this->movements($warehouse),
+            'movementProducts' => Product::withTrashed()->has('stockLevels')->orderBy('name')->get(['id', 'sku', 'name', 'deleted_at']),
             'operations' => $this->allowedOperations(),
             'formProducts' => Product::query()->orderBy('name')->get(['id', 'sku', 'name', 'unit']),
         ]);
@@ -167,19 +180,19 @@ class StockBoard extends Component
     }
 
     /**
-     * @return Collection<int, StockMovement>
+     * @return LengthAwarePaginator<int, StockMovement>|null
      */
-    private function recentMovements(?Warehouse $warehouse): Collection
+    private function movements(?Warehouse $warehouse): ?LengthAwarePaginator
     {
         if ($warehouse === null) {
-            return new Collection;
+            return null;
         }
 
         return StockMovement::query()
             ->with(['product', 'user'])
             ->where('warehouse_id', $warehouse->id)
+            ->when(ctype_digit($this->movementProduct), fn ($query) => $query->where('product_id', (int) $this->movementProduct))
             ->latest('id')
-            ->limit(self::RECENT_MOVEMENTS)
-            ->get();
+            ->paginate(self::MOVEMENTS_PER_PAGE, pageName: self::MOVEMENTS_PAGE);
     }
 }

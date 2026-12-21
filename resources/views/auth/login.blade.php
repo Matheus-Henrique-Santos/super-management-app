@@ -10,6 +10,10 @@
 
     <div class="informacao-pagina">
         <div class="form-autenticacao">
+            @if (session('status'))
+                <div class="alerta-sucesso" role="status">{{ session('status') }}</div>
+            @endif
+
             <form action="{{ route('login.store') }}" method="post" novalidate>
                 @csrf
 
@@ -28,6 +32,7 @@
                 <button type="submit" class="borda-preta">ENTRAR</button>
             </form>
 
+            <p><a href="{{ route('password.request') }}">Esqueci minha senha</a></p>
             <p>Ainda não tem conta? <a href="{{ route('register') }}">Cadastre a sua empresa</a></p>
         </div>
     </div>

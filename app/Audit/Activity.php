@@ -69,6 +69,7 @@ class Activity extends Model
         'notes' => 'Observações',
         'supplier_id' => 'Fornecedor',
         'warehouse_id' => 'Filial',
+        'created_by' => 'Criado por',
         'number' => 'Número',
         'username' => 'Usuário',
         'submitted_at' => 'Enviado em',
@@ -93,7 +94,7 @@ class Activity extends Model
     ];
 
     /** Fields that point to another record; the screen passes their names in. */
-    public const REFERENCES = ['supplier_id', 'warehouse_id'];
+    public const REFERENCES = ['supplier_id', 'warehouse_id', 'created_by'];
 
     /**
      * Fields that changed, with their value before and after, ready for display.

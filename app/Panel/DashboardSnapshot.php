@@ -25,5 +25,7 @@ final readonly class DashboardSnapshot
         public Money $openOrdersValue,
         /** Open orders past their expected delivery date. */
         public int $overdueOrders,
+        /** Orders written but not sent to the supplier yet. */
+        public int $draftOrders,
     ) {}
 }

@@ -17,8 +17,6 @@ class ProductFactory extends Factory
      */
     public function definition(): array
     {
-        $min = fake()->numberBetween(0, 20);
-
         return [
             'tenant_id' => Tenant::factory(),
             'sku' => fake()->unique()->bothify('???-#####'),
@@ -26,8 +24,9 @@ class ProductFactory extends Factory
             'description' => null,
             'unit' => fake()->randomElement(ProductUnit::cases()),
             'price_cents' => fake()->numberBetween(100, 100_000),
-            'min_stock' => $min,
-            'max_stock' => $min + fake()->numberBetween(0, 100),
+            'min_stock' => fake()->numberBetween(0, 20),
+            // Never below the minimum, also when the test chooses the minimum.
+            'max_stock' => fn (array $attributes): int => $attributes['min_stock'] + fake()->numberBetween(0, 100),
         ];
     }
 }

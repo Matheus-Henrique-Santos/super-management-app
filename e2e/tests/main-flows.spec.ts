@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, signIn } from './helpers';
+import { type APIRequestContext, expect, test } from '@playwright/test';
+import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, signIn, video } from './helpers';
 
 // One company, one story: register a supplier, a warehouse and a product, buy it,
 // receive it, see it in stock and read it back through the API. Unique codes per run
@@ -8,15 +8,57 @@ import { cnpj, expectAccessibleScreens, expectFocusedError, selectByText, shot, 
 const run = String(Date.now()).slice(-6);
 const supplier = { name: `Fornecedor E2E ${run} Ltda`, tradeName: `E2E Suprimentos ${run}`, cnpj: cnpj(`7${run}1`) };
 const warehouse = { code: `E2E${run}`, name: `Depósito E2E ${run}` };
-const product = { sku: `E2E-${run}`, name: `Caixa organizadora E2E ${run}` };
+const product = { sku: `E2E-${run}`, name: `Caixa E2E organização ${run}` };
+
+/** Where the stack delivers its e-mails; validate passes the port when it is not the default. */
+const MAILPIT_URL = `http://localhost:${process.env.MAILPIT_PORT ?? '8035'}`;
+
+/** Waits for the queue worker to deliver an e-mail and returns its HTML. */
+async function mailHtml(request: APIRequestContext, query: string): Promise<string> {
+    let id = '';
+    await expect
+        .poll(
+            async () => {
+                const inbox = await request.get(`${MAILPIT_URL}/api/v1/search`, { params: { query } });
+                const { messages } = (await inbox.json()) as { messages: { ID: string }[] };
+                id = messages[0]?.ID ?? '';
+                return id;
+            },
+            { message: `e-mail in Mailpit: ${query}`, timeout: 30_000 },
+        )
+        .not.toBe('');
+    return ((await (await request.get(`${MAILPIT_URL}/api/v1/message/${id}`)).json()) as { HTML: string }).HTML;
+}
 
 test.describe.configure({ mode: 'serial' });
 
 test.afterAll(() => expectAccessibleScreens());
 
-test('public pages and login errors', async ({ page }) => {
+test('public pages and login errors', video('paginas-publicas-e-login'), async ({ page, request }) => {
     await page.goto('/');
     await shot(page, '01-home');
+
+    // The contact message reaches the team's inbox (queue worker and Mailpit of the stack).
+    await page.goto('/contato');
+    await page.getByLabel('Nome').fill(`Visitante ${run}`);
+    await page.getByLabel('Telefone').fill('(11) 98765-4321');
+    await page.getByLabel('E-mail').fill(`visitante${run}@example.com`);
+    await page.getByLabel('Motivo do contato').selectOption({ label: 'Dúvida' });
+    await page.getByLabel('Mensagem').fill('Gostaria de saber como funciona o estoque por filial.');
+    await page.getByRole('button', { name: 'ENVIAR' }).click();
+    await expect(page.getByRole('status')).toContainText('Mensagem enviada!');
+    await shot(page, '01b-contato-enviado');
+
+    await expect
+        .poll(
+            async () => {
+                const inbox = await request.get(`${MAILPIT_URL}/api/v1/search`, { params: { query: `subject:"Visitante ${run}"` } });
+                const { messages } = (await inbox.json()) as { messages: { Subject: string; ReplyTo: { Address: string }[] }[] };
+                return messages.map((m) => [m.Subject, m.ReplyTo[0].Address]);
+            },
+            { message: 'contact e-mail in Mailpit', timeout: 30_000 },
+        )
+        .toEqual([[`Dúvida pelo site: Visitante ${run}`, `visitante${run}@example.com`]]);
 
     await page.goto('/entrar');
     await page.getByLabel('E-mail ou usuário').fill('Matheus');
@@ -26,7 +68,7 @@ test('public pages and login errors', async ({ page }) => {
     await shot(page, '02-login-erro');
 });
 
-test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
+test('dev login, CRUDs, purchase flow and stock', video('cadastros-compra-e-estoque'), async ({ page }) => {
     await signIn(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Empresa Demo');
     await shot(page, '03-painel');
@@ -71,6 +113,9 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await shot(page, '07-produto-form');
     await page.getByRole('button', { name: 'SALVAR' }).click();
     await expect(page).toHaveURL(/\/produtos$/);
+    // The name without its accent finds it too.
+    await page.goto(`/produtos?busca=${encodeURIComponent(`e2e organizacao ${run}`)}`);
+    await expect(page.getByText(product.sku).first()).toBeVisible();
     await page.goto(`/produtos?busca=${product.sku}`);
     await expect(page.getByText(product.sku).first()).toBeVisible();
     await shot(page, '08-produtos');
@@ -87,6 +132,13 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     await expect(page).toHaveURL(/\/compras\/\d+$/);
     await expect(page.locator('.alerta-sucesso')).toContainText('criado como rascunho');
 
+    // While it is only a draft, the dashboard reminds that nobody sent it.
+    const orderUrl = page.url();
+    await page.goto('/painel');
+    await expect(page.getByText(/rascunho/i).first()).toBeVisible();
+    await shot(page, '09b-painel-rascunho');
+    await page.goto(orderUrl);
+
     await page.getByRole('button', { name: 'Enviar ao fornecedor' }).click();
     const receiving = page.getByLabel(`Quantidade recebida de ${product.name}`);
     await expect(receiving).toBeVisible();
@@ -102,6 +154,11 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
     const row = page.getByRole('row').filter({ hasText: product.sku });
     await expect(row.first()).toBeVisible();
     await expect(row.first()).toContainText('10');
+    // Its history, filtered: the receipt that came from the purchase order.
+    await selectByText(page.getByLabel('Movimentações de'), product.sku);
+    const history = page.getByRole('region', { name: 'Movimentações' });
+    await expect(history.getByRole('row')).toHaveCount(2);
+    await expect(history.getByRole('row').nth(1)).toContainText('+10');
     await shot(page, '11-estoque');
 
     for (const [path, name] of [
@@ -115,9 +172,17 @@ test('dev login, CRUDs, purchase flow and stock', async ({ page }) => {
         expect(response?.status(), path).toBe(200);
         await shot(page, name);
     }
+
+    await page.goto('/auditoria');
+    await expect(page.getByText('Criado por:').first()).toBeVisible();
+    await expect(page.getByText('created_by')).toHaveCount(0);
+    // Clearing sits next to the filters, not on a line of its own.
+    const until = await page.getByLabel('Até').boundingBox();
+    const clear = await page.getByRole('button', { name: 'Limpar filtros' }).boundingBox();
+    expect(Math.abs((until!.y + until!.height / 2) - (clear!.y + clear!.height / 2))).toBeLessThan(8);
 });
 
-test('API with a token created on the tokens page', async ({ page, request }) => {
+test('API with a token created on the tokens page', video('token-da-api'), async ({ page, request }) => {
     await signIn(page);
     await page.goto('/equipe/tokens');
     await page.getByPlaceholder('Nome (ex.: ERP da matriz)').fill(`e2e-${run}`);
@@ -171,7 +236,79 @@ test('API with a token created on the tokens page', async ({ page, request }) =>
     expect(revoked.status()).toBe(401);
 });
 
-test('phone layout of the main screens', async ({ page }) => {
+test('a forgotten password, and a change that signs out the other browser', video('esqueci-e-trocar-senha'), async ({ page, request, browser }) => {
+    const email = `senha${run}@example.com`;
+    await page.goto('/cadastro');
+    await page.getByLabel('Nome da empresa').fill(`Empresa Senha ${run}`);
+    await page.getByLabel('Seu nome').fill('Pessoa Esquecida');
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill('senha-antiga-1');
+    await page.getByLabel('Confirme a senha').fill('senha-antiga-1');
+    await page.getByRole('button', { name: 'CRIAR CONTA' }).click();
+    await expect(page).toHaveURL(/\/painel$/);
+
+    // Another browser of the same person, signed in with the old password.
+    const other = await browser.newContext({ locale: 'pt-BR' });
+    const otherPage = await other.newPage();
+    await signIn(otherPage, email, 'senha-antiga-1');
+    await page.getByRole('button', { name: 'Sair' }).click();
+
+    // The answer is the same for an e-mail without an account.
+    await page.goto('/entrar');
+    await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+    for (const address of [`ninguem${run}@example.com`, email]) {
+        await page.getByLabel('E-mail').fill(address);
+        await page.getByRole('button', { name: 'ENVIAR LINK' }).click();
+        await expect(page.getByRole('status')).toContainText('Se houver uma conta com este e-mail');
+        await expect(page.getByLabel('E-mail')).toHaveValue('');
+    }
+    await shot(page, '18-esqueci-senha');
+
+    const html = await mailHtml(request, `to:"${email}" subject:"nova senha"`);
+    const link = html.match(/href="([^"]*\/redefinir-senha\/[^"]+)"/)?.[1];
+    expect(link, 'reset link in the e-mail').toBeTruthy();
+    const reset = new URL(link!.replaceAll('&amp;', '&'));
+
+    await page.goto(reset.pathname + reset.search);
+    await expect(page.getByLabel('E-mail')).toHaveValue(email);
+    await page.getByLabel('Nova senha', { exact: true }).fill('curta');
+    await page.getByLabel('Confirme a nova senha').fill('curta');
+    await page.getByRole('button', { name: 'SALVAR NOVA SENHA' }).click();
+    await expectFocusedError(page.getByLabel('Nova senha', { exact: true }), /pelo menos 8 caracteres/);
+    await shot(page, '18b-nova-senha-erro');
+    await page.getByLabel('Nova senha', { exact: true }).fill('senha-nova-2');
+    await page.getByLabel('Confirme a nova senha').fill('senha-nova-2');
+    await page.getByRole('button', { name: 'SALVAR NOVA SENHA' }).click();
+    await expect(page.getByRole('status')).toContainText('Senha alterada. Entre com a nova senha.');
+    await shot(page, '18c-senha-criada');
+
+    await otherPage.goto('/painel');
+    await expect(otherPage).toHaveURL(/\/entrar$/);
+    await signIn(otherPage, email, 'senha-nova-2');
+
+    // Signed in: the change keeps this browser and drops the other one.
+    await signIn(page, email, 'senha-nova-2');
+    await page.getByRole('link', { name: 'Trocar senha' }).click();
+    const change = async (current: string): Promise<void> => {
+        await page.getByLabel('Senha atual').fill(current);
+        await page.getByLabel('Nova senha', { exact: true }).fill('senha-final-3');
+        await page.getByLabel('Confirme a nova senha').fill('senha-final-3');
+        await page.getByRole('button', { name: 'TROCAR SENHA' }).click();
+    };
+    await change('senha-antiga-1');
+    await expectFocusedError(page.getByLabel('Senha atual'), 'A senha atual não confere.');
+    await shot(page, '19-trocar-senha-erro');
+    await change('senha-nova-2');
+    await expect(page.getByRole('status')).toContainText('Senha alterada.');
+    await page.goto('/painel');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Empresa Senha ${run}`);
+    await otherPage.goto('/painel');
+    await expect(otherPage).toHaveURL(/\/entrar$/);
+    await mailHtml(request, `to:"${email}" subject:"alterada"`);
+    await other.close();
+});
+
+test('phone layout of the main screens', video('telas-no-celular'), async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signIn(page);
     await shot(page, '20-mobile-painel');

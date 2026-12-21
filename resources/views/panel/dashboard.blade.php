@@ -13,7 +13,7 @@
             <div class="alerta-sucesso" role="status">{{ session('status') }}</div>
         @endif
 
-        <p>Olá, {{ auth()->user()?->name }} ({{ auth()->user()?->role->label() }}).</p>
+        <p>Olá, {{ auth()->user()?->name }} ({{ auth()->user()?->role->label() }}). <a href="{{ route('account.password.edit') }}">Trocar senha</a></p>
 
         <div class="cartoes-painel">
             <section class="cartao-painel" aria-labelledby="valor-estoque">
@@ -41,6 +41,7 @@
                         {{ trans_choice('{1} :count atrasado.|[2,*] :count atrasados.', $metrics->overdueOrders, ['count' => $metrics->overdueOrders]) }}
                     @endif
                 </p>
+                <x-draft-orders-notice :count="$metrics->draftOrders" />
                 <a href="{{ route('purchase-orders.index') }}">Ver compras</a>
             </section>
         </div>

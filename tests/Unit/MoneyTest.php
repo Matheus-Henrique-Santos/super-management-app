@@ -55,3 +55,12 @@ it('does exact arithmetic', function () {
 it('round-trips through the edit form', function (int $cents) {
     expect(Money::parse(Money::fromCents($cents)->toInput())->cents)->toBe($cents);
 })->with([0, 1, 99, 100, 123456, 987654321]);
+
+it('holds sums above what can be typed, to the cent', function () {
+    expect(Money::fromCents(Money::MAX_CENTS * 5000 + 1)->format())->toBe('R$ 50.000.000.000.000.000,01')
+        ->and(Money::fromCents(Money::MAX_CENTS)->multiply(2)->cents)->toBe(2 * Money::MAX_CENTS);
+});
+
+it('refuses a product that does not fit in an integer', function () {
+    Money::fromCents(Money::MAX_CENTS)->multiply(1_000_000);
+})->throws(InvalidArgumentException::class);

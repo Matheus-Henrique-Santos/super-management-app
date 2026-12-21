@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Gate;
 
 /**
  * Balances per product and warehouse, read from the ledger's cache (stock_levels).
+ * With below_minimum, products that never moved are included, with zero.
  */
 class StockLevelController extends ApiController
 {
@@ -28,10 +29,7 @@ class StockLevelController extends ApiController
             ->with(['product', 'warehouse'])
             ->when($filters['warehouse_id'] ?? null, fn ($query, $id) => $query->where('warehouse_id', $id))
             ->when($filters['product_id'] ?? null, fn ($query, $id) => $query->where('product_id', $id))
-            ->when($request->boolean('below_minimum'), fn ($query) => $query->whereHas(
-                'product',
-                fn ($product) => $product->whereColumn('products.min_stock', '>', 'stock_levels.quantity'),
-            ))
+            ->when($request->boolean('below_minimum'), fn ($query) => $query->shortages())
             ->orderBy('warehouse_id')
             ->orderBy('product_id')
             ->paginate($this->perPage($request))
