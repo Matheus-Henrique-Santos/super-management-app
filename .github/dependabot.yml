@@ -66,3 +66,7 @@ updates:
     groups:
       images:
         patterns: ['*']
+    # A Postgres major cannot open an existing data volume; upgrade it by hand.
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
