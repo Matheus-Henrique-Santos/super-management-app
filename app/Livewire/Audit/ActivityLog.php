@@ -69,7 +69,17 @@ class ActivityLog extends Component
             'references' => $this->referenceNames($activities->items()),
             'members' => User::query()->where('tenant_id', $currentTenant->id())->orderBy('name')->pluck('name', 'id'),
             'subjects' => AuditSubject::options(),
+            'periodInverted' => $this->periodInverted(),
         ]);
+    }
+
+    /** "De" after "Até" matches nothing: the screen says so instead of an empty "no activity". */
+    private function periodInverted(): bool
+    {
+        $from = $this->date($this->from);
+        $until = $this->date($this->until);
+
+        return $from !== null && $until !== null && $from->greaterThan($until);
     }
 
     /**

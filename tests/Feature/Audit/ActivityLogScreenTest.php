@@ -7,6 +7,7 @@ use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\LocalTime;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,24 @@ it('filters by member, kind of record and period', function () {
 
     $screen->set('until', 'não é data')->call('clearFilters')
         ->assertSee('Fornecedor da Olga')->assertSee('Filial do Gil')->assertSee('Produto de novembro');
+});
+
+it('says the period is inverted instead of showing an empty log', function () {
+    $this->actingAs($this->owner);
+    Supplier::factory()->for($this->tenant)->create(['name' => 'Fornecedor da Olga', 'trade_name' => null]);
+    $today = now(LocalTime::TIMEZONE)->format('Y-m-d');
+    $yesterday = now(LocalTime::TIMEZONE)->subDay()->format('Y-m-d');
+
+    Livewire::actingAs($this->owner)->test(ActivityLog::class)
+        ->set('from', $today)->set('until', $yesterday)
+        ->assertSee('O período está invertido')
+        ->assertSeeHtml('aria-describedby="periodo-invertido"')
+        ->assertDontSee('Nenhuma atividade encontrada.')
+        ->assertDontSee('Fornecedor da Olga')
+        ->set('from', $yesterday)->set('until', $today)
+        ->assertDontSee('O período está invertido')
+        ->assertDontSeeHtml('aria-invalid="true"')
+        ->assertSee('Fornecedor da Olga');
 });
 
 it('never shows entries of another company', function () {
