@@ -21,15 +21,17 @@
             </select>
         </label>
 
-        <label>De <input type="date" wire:model.live="from"></label>
-        <label>Até <input type="date" wire:model.live="until"></label>
+        <label>De <input type="date" wire:model.live="from" @if ($periodInverted) aria-invalid="true" aria-describedby="periodo-invertido" @endif></label>
+        <label>Até <input type="date" wire:model.live="until" @if ($periodInverted) aria-invalid="true" aria-describedby="periodo-invertido" @endif></label>
 
         <button type="button" wire:click="clearFilters">Limpar filtros</button>
 
         <span class="carregando" wire:loading role="status">Atualizando…</span>
     </div>
 
-    @if ($activities->isEmpty())
+    @if ($periodInverted)
+        <p id="periodo-invertido" class="alerta-erro" role="alert">O período está invertido: a data em “De” é depois da data em “Até”. Troque as datas para ver as atividades.</p>
+    @elseif ($activities->isEmpty())
         <p>Nenhuma atividade encontrada.</p>
     @else
         <x-table-scroll label="Atividades">
