@@ -8,6 +8,16 @@ O projeto nasceu como um app de estudo ("Super Gestão") e foi reconstruído com
 
 **Destaques:** isolamento multi-tenant que falha fechado · razão de estoque append-only com saldo travado por linha · recebimento de pedido idempotente · auditoria imutável garantida por trigger no PostgreSQL · importação CSV em fila com erro por linha · API REST com tokens por permissão e contrato OpenAPI testado · ambiente completo em Docker Compose.
 
+<p align="center">
+  <img src="docs/images/painel.webp" alt="Painel da empresa com valor do estoque, itens abaixo do mínimo, pedidos a receber e últimas atividades" width="49%">
+  <img src="docs/images/pedido-recebido.webp" alt="Pedido de compra recebido, com itens, recebimentos e estoque atualizado" width="49%">
+</p>
+<p align="center">
+  <img src="docs/images/reposicao.webp" alt="Sugestão de reposição por filial e fornecedor, com quantidade sugerida e geração de pedido rascunho" width="66%">
+  <img src="docs/images/painel-celular.webp" alt="Painel da empresa no celular" width="25%">
+</p>
+<p align="center"><sub>Telas reais do teste de ponta a ponta do CI, com dados fictícios.</sub></p>
+
 ## Stack
 
 | Camada | Escolha |
