@@ -46,6 +46,10 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore(deps)
+    # The PHP minor moves together with the CI matrix and composer.json, not alone.
+    ignore:
+      - dependency-name: php
+        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
       images:
         patterns: ['*']
