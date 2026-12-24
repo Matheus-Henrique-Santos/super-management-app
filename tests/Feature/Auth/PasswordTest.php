@@ -132,6 +132,52 @@ it('refuses an expired link, a short password and an unknown e-mail', function (
     expect(Hash::check('password', $this->user->fresh()->password))->toBeTrue();
 });
 
+it('says a link that no longer works when the page opens, before the new password is typed', function (string $case) {
+    $token = Password::createToken($this->user);
+    $email = 'ana@example.com';
+
+    match ($case) {
+        'expired' => $this->travel(61)->minutes(),
+        'used' => $this->post(route('password.update'), newPasswordForm(['token' => $token, 'email' => $email])),
+        'unknown e-mail' => $email = 'ninguem@example.com',
+        'no e-mail' => $email = '',
+        'other token' => $token = str_repeat('a', 64),
+    };
+
+    $this->get(route('password.reset', array_filter(['token' => $token, 'email' => $email])))
+        ->assertOk()
+        ->assertSee('Este link não vale mais: ele vence em 60 minutos e só pode ser usado uma vez.')
+        ->assertSee(route('password.request', array_filter(['email' => $email])), escape: false)
+        ->assertDontSee('SALVAR NOVA SENHA');
+})->with(['expired', 'used', 'unknown e-mail', 'no e-mail', 'other token']);
+
+it('opens the form of a working link, whatever the case of the e-mail in the URL', function () {
+    $this->get(route('password.reset', ['token' => Password::createToken($this->user), 'email' => ' ANA@Example.com ']))
+        ->assertOk()
+        ->assertSee('SALVAR NOVA SENHA')
+        ->assertDontSee('Este link não vale mais');
+});
+
+it('brings the e-mail of the link to the request for another one', function () {
+    $this->get(route('password.request', ['email' => 'ana@example.com']))
+        ->assertOk()->assertSee('value="ana@example.com"', escape: false);
+});
+
+it('opens the login with the account e-mail after the new password, focused on the password', function () {
+    $this->post(route('password.update'), newPasswordForm(['token' => Password::createToken($this->user), 'email' => ' ANA@example.com']))
+        ->assertRedirect(route('login'))
+        ->assertSessionHasInput('login', 'ana@example.com')
+        ->assertSessionMissing('_old_input.password');
+
+    $login = $this->get(route('login'))
+        ->assertSee('value="ana@example.com"', escape: false)
+        ->assertSee('Senha alterada. Entre com a nova senha.')
+        ->getContent();
+
+    expect($login)->toMatch('/autocomplete="current-password"\s+autofocus/')
+        ->not->toMatch('/spellcheck="false"\s+autofocus/');
+});
+
 it('takes the visitor to the page they wanted after the new password', function () {
     $this->get(route('stock.index'))->assertRedirect(route('login'));
 

@@ -15,16 +15,30 @@ use Illuminate\Validation\ValidationException;
 
 class ResetPasswordController extends Controller
 {
+    /**
+     * A link that no longer works (expired, used or of an unknown e-mail) is said when the
+     * page opens, before anyone types a new password; the same answer for the three cases.
+     */
     public function edit(Request $request, string $token): View
     {
-        return view('auth.reset-password', ['token' => $token, 'email' => $request->string('email')->toString()]);
+        $email = mb_strtolower($request->string('email')->trim()->toString());
+
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => $email,
+            'expired' => ! $this->linkWorks($email, $token),
+        ]);
     }
 
     public function update(ResetPasswordRequest $request, ChangePassword $changePassword): RedirectResponse
     {
+        $email = '';
         $status = Password::reset(
             $request->safe()->only(['email', 'password', 'token']),
-            fn (User $user, string $password) => $changePassword->handle($user, $password),
+            function (User $user, string $password) use ($changePassword, &$email): void {
+                $changePassword->handle($user, $password);
+                $email = $user->email;
+            },
         );
 
         if ($status !== Password::PASSWORD_RESET) {
@@ -44,6 +58,20 @@ class ResetPasswordController extends Controller
             $request->session()->regenerate();
         }
 
-        return to_route('login')->with('status', 'Senha alterada. Entre com a nova senha.');
+        // The login comes with the account's e-mail: only the new password is left to type.
+        return to_route('login')
+            ->withInput(['login' => $email])
+            ->with('status', 'Senha alterada. Entre com a nova senha.');
+    }
+
+    private function linkWorks(string $email, string $token): bool
+    {
+        if ($email === '' || $token === '') {
+            return false;
+        }
+
+        $user = Password::broker()->getUser(['email' => $email]);
+
+        return $user !== null && Password::broker()->tokenExists($user, $token);
     }
 }

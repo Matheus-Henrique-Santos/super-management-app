@@ -20,7 +20,7 @@
                 @csrf
 
                 <label for="email">E-mail</label>
-                <input @invalid('email') id="email" name="email" type="email" placeholder="E-mail" value="{{ old('email') }}" maxlength="255" class="borda-preta" autocomplete="username">
+                <input @invalid('email') id="email" name="email" type="email" placeholder="E-mail" value="{{ old('email', request()->string('email')->limit(255, '')->toString()) }}" maxlength="255" class="borda-preta" autocomplete="username">
                 @error('email') <span class="erro-campo" id="{{ \App\Support\FieldError::id('email') }}">{{ $message }}</span> @enderror
 
                 <button type="submit" class="borda-preta">ENVIAR LINK</button>
