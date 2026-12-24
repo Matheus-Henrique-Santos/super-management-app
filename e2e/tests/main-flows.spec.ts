@@ -346,15 +346,17 @@ test('a session that expired while the page was open is said in Portuguese', vid
         void dialog.dismiss();
     });
 
-    // Left open for hours: the session is gone when the next Livewire action goes out.
-    await page.context().clearCookies();
+    // A 419 (session gone, or the page older than the deploy). Laravel 13 lets a same-origin
+    // request without a session through, so the answer is simulated.
+    await page.route(/\/livewire[^/]*\/update/, (route) => route.fulfill({ status: 419, body: '' }));
     await page.getByLabel('Situação').selectOption('todos');
-    const expired = page.getByRole('alert').filter({ hasText: 'Sua sessão expirou.' });
+    const expired = page.getByRole('alert').filter({ hasText: 'Esta página expirou.' });
     await expect(expired).toBeVisible();
     await expect(expired.getByRole('button', { name: 'Recarregar' })).toBeFocused();
     expect(dialogs, 'Livewire showed its own dialog, in English').toBe(0);
     await shot(page, '30-sessao-expirada');
 
+    await page.unroute(/\/livewire[^/]*\/update/);
     await expired.getByRole('button', { name: 'Recarregar' }).click();
-    await expect(page).toHaveURL(/\/entrar/);
+    await expect(expired).toBeHidden();
 });

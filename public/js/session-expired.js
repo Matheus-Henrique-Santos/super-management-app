@@ -1,10 +1,10 @@
 /**
- * When the session is gone (page left open for hours, logout in another tab), a Livewire action
- * gets a 419 and Livewire asks, in English, "This page has expired. Would you like to refresh the
- * page?". The site says it in Portuguese instead, in its own layout, with a button to reload.
+ * A Livewire action answered with 419 (the session is gone, or the page is older than a deploy of
+ * the app) makes Livewire ask, in English, "This page has expired. Would you like to refresh the
+ * page?". The notice in the layout says it in Portuguese instead, with a button to reload.
  *
- * Livewire 3 has the `request` hook; Livewire 4 adds `interceptRequest`. Both are tried, and the
- * notice is shown once whichever sees the 419 first.
+ * Livewire 4 has `interceptRequest`; Livewire 3 only the `request` hook, which 4 still runs. Both
+ * are tried, and either one showing the notice keeps Livewire's dialog away.
  */
 (() => {
     const show = () => {

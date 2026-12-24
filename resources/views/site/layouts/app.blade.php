@@ -11,9 +11,9 @@
     </head>
 
     <body>
-        {{-- Shown by js/session-expired.js when a Livewire action finds the session gone (419). --}}
+        {{-- Shown by js/session-expired.js when a Livewire action gets a 419 (session or page out of date). --}}
         <div id="session-expired" class="sessao-expirada" role="alert" hidden>
-            <p><strong>Sua sessão expirou.</strong> A página ficou aberta por muito tempo e, por segurança, a última ação não foi feita. Recarregue para continuar.</p>
+            <p><strong>Esta página expirou.</strong> Ela ficou aberta por muito tempo ou o sistema foi atualizado, e a última ação não foi feita. Recarregue para continuar.</p>
             <button type="button" class="botao">Recarregar</button>
         </div>
         @include('site.layouts._partials.menu')
