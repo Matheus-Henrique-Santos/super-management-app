@@ -148,9 +148,15 @@ test('dev login, CRUDs, purchase flow and stock', video('cadastros-compra-e-esto
     await expect(page.locator('p strong').first()).toHaveText('Recebido');
     await shot(page, '10-pedido-recebido');
 
-    await page.goto(`/estoque?busca=${product.sku}`);
+    await page.goto('/estoque');
     // The board opens on the first warehouse by code, which may be one of an earlier run.
     await selectByText(page.locator('#stock-warehouse'), warehouse.code);
+    // The search sits by the balance, with a visible label, and clears in one click.
+    await page.getByLabel('Buscar produto').fill(`nada-${run}`);
+    await expect(page.getByText(`Nenhum produto encontrado para “nada-${run}”`)).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar filtros' }).click();
+    await expect(page.getByLabel('Buscar produto')).toHaveValue('');
+    await page.getByLabel('Buscar produto').fill(product.sku);
     const row = page.getByRole('row').filter({ hasText: product.sku });
     await expect(row.first()).toBeVisible();
     await expect(row.first()).toContainText('10');
@@ -280,7 +286,18 @@ test('a forgotten password, and a change that signs out the other browser', vide
     await page.getByLabel('Confirme a nova senha').fill('senha-nova-2');
     await page.getByRole('button', { name: 'SALVAR NOVA SENHA' }).click();
     await expect(page.getByRole('status')).toContainText('Senha alterada. Entre com a nova senha.');
+    // Only the new password is left to type.
+    await expect(page.getByLabel('E-mail ou usuário')).toHaveValue(email);
+    await expect(page.getByLabel('Senha', { exact: true })).toBeFocused();
     await shot(page, '18c-senha-criada');
+
+    // The used link says so as soon as it opens, with the way to ask for another.
+    await page.goto(reset.pathname + reset.search);
+    await expect(page.getByRole('alert')).toContainText('Este link não vale mais');
+    await expect(page.getByRole('button', { name: 'SALVAR NOVA SENHA' })).toHaveCount(0);
+    await shot(page, '18d-link-usado');
+    await page.getByRole('link', { name: 'Pedir outro link' }).click();
+    await expect(page.getByLabel('E-mail')).toHaveValue(email);
 
     await otherPage.goto('/painel');
     await expect(otherPage).toHaveURL(/\/entrar$/);
@@ -332,6 +349,13 @@ test('phone layout of the main screens', video('telas-no-celular'), async ({ pag
         await expect(cell).toBeVisible();
         const box = await cell.boundingBox();
         expect(box && box.x + box.width, `${column} goes past the right edge on ${path}`).toBeLessThanOrEqual(390);
+    }
+
+    // No screen scrolls sideways on a phone, the tokens page and its two-column form included.
+    for (const path of ['/painel', '/produtos', '/estoque', '/compras', '/auditoria', '/equipe', '/equipe/tokens']) {
+        await page.goto(path);
+        const width = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(width, `${path} scrolls sideways on a phone`).toBeLessThanOrEqual(390);
     }
 
     await page.getByRole('button', { name: /sair/i }).first().click().catch(() => undefined);
