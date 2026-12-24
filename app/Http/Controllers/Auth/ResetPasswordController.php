@@ -21,7 +21,8 @@ class ResetPasswordController extends Controller
      */
     public function edit(Request $request, string $token): View
     {
-        $email = mb_strtolower($request->string('email')->trim()->toString());
+        $email = $request->query('email');
+        $email = is_string($email) ? mb_strtolower(trim($email)) : '';
 
         return view('auth.reset-password', [
             'token' => $token,

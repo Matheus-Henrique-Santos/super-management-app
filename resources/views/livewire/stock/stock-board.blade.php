@@ -71,7 +71,7 @@
 
         <h2>Saldo em {{ $warehouse->code }}</h2>
 
-        <div class="barra-filtros" role="search" aria-label="Filtrar o saldo">
+        <div class="barra-filtros" role="search" aria-label="Filtrar o estoque">
             <label for="stock-search">Buscar produto</label>
             <input id="stock-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Nome ou SKU" class="borda-preta">
             @if ($search !== '' || $movementProduct !== '')
@@ -81,7 +81,7 @@
 
         @if ($products === null || $products->isEmpty())
             @if ($search !== '')
-                <p>Nenhum produto encontrado para “{{ $search }}”. Confira o nome ou o SKU, ou limpe os filtros para ver todos.</p>
+                <p role="status">Nenhum produto encontrado para “{{ $search }}”. Confira o nome ou o SKU, ou limpe os filtros para ver todos.</p>
             @else
                 <p>Nenhum produto cadastrado ainda.</p>
             @endif

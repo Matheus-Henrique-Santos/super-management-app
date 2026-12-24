@@ -161,6 +161,16 @@ it('opens the form of a working link, whatever the case of the e-mail in the URL
 it('brings the e-mail of the link to the request for another one', function () {
     $this->get(route('password.request', ['email' => 'ana@example.com']))
         ->assertOk()->assertSee('value="ana@example.com"', escape: false);
+    $this->get('/esqueci-minha-senha?email[]=x')->assertOk();
+    $this->get('/redefinir-senha/qualquer?email[]=x')->assertOk()->assertSee('Este link não vale mais');
+});
+
+it('limits how often a link can be opened per IP', function () {
+    foreach (range(1, 20) as $attempt) {
+        $this->get(route('password.reset', ['token' => 'chute-'.$attempt, 'email' => 'ana@example.com']))->assertOk();
+    }
+
+    $this->get(route('password.reset', ['token' => 'chute-21', 'email' => 'ana@example.com']))->assertTooManyRequests();
 });
 
 it('opens the login with the account e-mail after the new password, focused on the password', function () {

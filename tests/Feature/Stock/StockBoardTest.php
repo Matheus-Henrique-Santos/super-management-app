@@ -248,10 +248,11 @@ it('searches the balance with a visible label and clears every filter at once', 
         ->set('search', 'FITA')
         ->set('movementProduct', (string) $this->product->id)
         ->assertDontSee('Entrada da cola')
+        ->assertDontSeeHtml('<td data-label="Produto">Cola branca</td>')
         ->call('clearFilters')
         ->assertSet('search', '')
         ->assertSet('movementProduct', '')
-        ->assertSee('Cola branca')
+        ->assertSeeHtml('<td data-label="Produto">Cola branca</td>')
         ->assertSee('Entrada da cola')
         ->assertDontSee('Limpar filtros');
 });
@@ -260,6 +261,8 @@ it('goes back to the first page of the balance and of the movements when clearin
     Product::factory()->for($this->tenant)->count(StockBoard::PER_PAGE)->create();
 
     stockBoard($this->operator, ['filial' => $this->matriz->id, 'busca' => 'a', 'page' => 2, StockBoard::MOVEMENTS_PAGE => 2])
+        ->assertSet('paginators.page', 2)
+        ->assertSet('paginators.'.StockBoard::MOVEMENTS_PAGE, 2)
         ->call('clearFilters')
         ->assertSet('paginators.page', 1)
         ->assertSet('paginators.'.StockBoard::MOVEMENTS_PAGE, 1);

@@ -60,7 +60,9 @@ Route::get('/esqueci-minha-senha', [ForgotPasswordController::class, 'create'])-
 Route::post('/esqueci-minha-senha', [ForgotPasswordController::class, 'store'])
     ->middleware('throttle:password-email')
     ->name('password.email');
-Route::get('/redefinir-senha/{token}', [ResetPasswordController::class, 'edit'])->name('password.reset');
+Route::get('/redefinir-senha/{token}', [ResetPasswordController::class, 'edit'])
+    ->middleware('throttle:password-reset-view')
+    ->name('password.reset');
 Route::post('/redefinir-senha', [ResetPasswordController::class, 'update'])
     ->middleware('throttle:password-reset')
     ->name('password.update');

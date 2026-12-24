@@ -96,6 +96,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-email', fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()));
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
 
+        // Opening the link checks the token (a hash), so it is not left open to guessing either.
+        RateLimiter::for('password-reset-view', fn (Request $request) => Limit::perMinute(20)->by((string) $request->ip()));
+
         // Per account: the form asks for the current password, which must not be guessable there.
         RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(6)->by((string) $request->user()?->getAuthIdentifier()));
 
