@@ -336,3 +336,25 @@ test('phone layout of the main screens', video('telas-no-celular'), async ({ pag
 
     await page.getByRole('button', { name: /sair/i }).first().click().catch(() => undefined);
 });
+
+test('a session that expired while the page was open is said in Portuguese', video('sessao-expirada'), async ({ page }) => {
+    await signIn(page);
+    await page.goto('/compras');
+    let dialogs = 0;
+    page.on('dialog', (dialog) => {
+        dialogs += 1;
+        void dialog.dismiss();
+    });
+
+    // Left open for hours: the session is gone when the next Livewire action goes out.
+    await page.context().clearCookies();
+    await page.getByLabel('Situação').selectOption('todos');
+    const expired = page.getByRole('alert').filter({ hasText: 'Sua sessão expirou.' });
+    await expect(expired).toBeVisible();
+    await expect(expired.getByRole('button', { name: 'Recarregar' })).toBeFocused();
+    expect(dialogs, 'Livewire showed its own dialog, in English').toBe(0);
+    await shot(page, '30-sessao-expirada');
+
+    await expired.getByRole('button', { name: 'Recarregar' }).click();
+    await expect(page).toHaveURL(/\/entrar/);
+});
