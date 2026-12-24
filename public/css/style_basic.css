@@ -656,8 +656,10 @@ input[type="radio"] {
 
 /* Session gone while the page was open (419 on a Livewire action): see js/session-expired.js. */
 .sessao-expirada {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 1000;
     display: flex;
     flex-wrap: wrap;

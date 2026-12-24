@@ -11,12 +11,13 @@
     </head>
 
     <body>
-        {{-- Shown by js/session-expired.js when a Livewire action gets a 419 (session or page out of date). --}}
+        @include('site.layouts._partials.menu')
+        @yield('conteudo')
+        {{-- Shown by js/session-expired.js when a Livewire action gets a 419 (session or page out of date).
+             Last in the page, so it never comes before the page's own content; fixed on top when shown. --}}
         <div id="session-expired" class="sessao-expirada" role="alert" hidden>
             <p><strong>Esta página expirou.</strong> Ela ficou aberta por muito tempo ou o sistema foi atualizado, e a última ação não foi feita. Recarregue para continuar.</p>
             <button type="button" class="botao">Recarregar</button>
         </div>
-        @include('site.layouts._partials.menu')
-        @yield('conteudo')
     </body>
 </html>
