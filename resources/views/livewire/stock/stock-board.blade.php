@@ -16,8 +16,6 @@
                 @endforeach
             </select>
 
-            <input type="search" wire:model.live.debounce.300ms="search" placeholder="Buscar por nome ou SKU" aria-label="Buscar produto" class="borda-preta">
-
             <span class="carregando" wire:loading role="status">Atualizando…</span>
         </div>
 
@@ -73,8 +71,20 @@
 
         <h2>Saldo em {{ $warehouse->code }}</h2>
 
+        <div class="barra-filtros" role="search" aria-label="Filtrar o saldo">
+            <label for="stock-search">Buscar produto</label>
+            <input id="stock-search" type="search" wire:model.live.debounce.300ms="search" placeholder="Nome ou SKU" class="borda-preta">
+            @if ($search !== '' || $movementProduct !== '')
+                <button type="button" wire:click="clearFilters" class="borda-preta">Limpar filtros</button>
+            @endif
+        </div>
+
         @if ($products === null || $products->isEmpty())
-            <p>{{ $search !== '' ? 'Nenhum produto encontrado.' : 'Nenhum produto cadastrado ainda.' }}</p>
+            @if ($search !== '')
+                <p>Nenhum produto encontrado para “{{ $search }}”. Confira o nome ou o SKU, ou limpe os filtros para ver todos.</p>
+            @else
+                <p>Nenhum produto cadastrado ainda.</p>
+            @endif
         @else
             <x-table-scroll label="Saldo por produto">
                 <table wire:loading.class="lista-carregando" class="tabela-equipe tabela-cartoes">

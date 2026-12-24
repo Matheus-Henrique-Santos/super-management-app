@@ -233,3 +233,34 @@ it('ignores a product filter of another company or that is not a product', funct
 
     $filter === 'foreign' ? $component->assertDontSee('Entrada da fita') : $component->assertSee('Entrada da fita');
 })->with(['foreign', 'abc']);
+
+it('searches the balance with a visible label and clears every filter at once', function () {
+    $other = Product::factory()->for($this->tenant)->create(['name' => 'Cola branca', 'sku' => 'COLA']);
+    $this->ledger->receive($this->product, $this->matriz, 5, 'Entrada da fita');
+    $this->ledger->receive($other, $this->matriz, 3, 'Entrada da cola');
+
+    stockBoard($this->operator, ['filial' => $this->matriz->id])
+        ->assertSeeHtml('<label for="stock-search">Buscar produto</label>')
+        ->assertDontSee('Limpar filtros')
+        ->set('search', 'inexistente')
+        ->assertSee('Nenhum produto encontrado para “inexistente”.')
+        ->assertSee('Limpar filtros')
+        ->set('search', 'FITA')
+        ->set('movementProduct', (string) $this->product->id)
+        ->assertDontSee('Entrada da cola')
+        ->call('clearFilters')
+        ->assertSet('search', '')
+        ->assertSet('movementProduct', '')
+        ->assertSee('Cola branca')
+        ->assertSee('Entrada da cola')
+        ->assertDontSee('Limpar filtros');
+});
+
+it('goes back to the first page of the balance and of the movements when clearing', function () {
+    Product::factory()->for($this->tenant)->count(StockBoard::PER_PAGE)->create();
+
+    stockBoard($this->operator, ['filial' => $this->matriz->id, 'busca' => 'a', 'page' => 2, StockBoard::MOVEMENTS_PAGE => 2])
+        ->call('clearFilters')
+        ->assertSet('paginators.page', 1)
+        ->assertSet('paginators.'.StockBoard::MOVEMENTS_PAGE, 1);
+});

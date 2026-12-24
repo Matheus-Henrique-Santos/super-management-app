@@ -69,6 +69,14 @@ class StockBoard extends Component
         }
     }
 
+    /** Back to every product, in the balance and in the movements, from their first page. */
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'movementProduct');
+        $this->resetPage();
+        $this->resetPage(self::MOVEMENTS_PAGE);
+    }
+
     public function record(StockLedger $ledger): void
     {
         Gate::authorize('viewAny', Warehouse::class);
