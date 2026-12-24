@@ -336,3 +336,27 @@ test('phone layout of the main screens', video('telas-no-celular'), async ({ pag
 
     await page.getByRole('button', { name: /sair/i }).first().click().catch(() => undefined);
 });
+
+test('a session that expired while the page was open is said in Portuguese', video('sessao-expirada'), async ({ page }) => {
+    await signIn(page);
+    await page.goto('/compras');
+    let dialogs = 0;
+    page.on('dialog', (dialog) => {
+        dialogs += 1;
+        void dialog.dismiss();
+    });
+
+    // A 419 (session gone, or the page older than the deploy). Laravel 13 lets a same-origin
+    // request without a session through, so the answer is simulated.
+    await page.route(/\/livewire[^/]*\/update/, (route) => route.fulfill({ status: 419, body: '' }));
+    await page.getByLabel('Situação').selectOption('todos');
+    const expired = page.getByRole('alert').filter({ hasText: 'Esta página expirou.' });
+    await expect(expired).toBeVisible();
+    await expect(expired.getByRole('button', { name: 'Recarregar' })).toBeFocused();
+    expect(dialogs, 'Livewire showed its own dialog, in English').toBe(0);
+    await shot(page, '30-sessao-expirada');
+
+    await page.unroute(/\/livewire[^/]*\/update/);
+    await expired.getByRole('button', { name: 'Recarregar' }).click();
+    await expect(expired).toBeHidden();
+});

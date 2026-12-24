@@ -653,3 +653,29 @@ input[type="radio"] {
     opacity: .55;
     transition: opacity .15s;
 }
+
+/* Session gone while the page was open (419 on a Livewire action): see js/session-expired.js. */
+.sessao-expirada {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 20px;
+    padding: 10px 16px;
+    background-color: #c62828;
+    color: #fff;
+}
+
+.sessao-expirada[hidden] {
+    display: none;
+}
+
+.sessao-expirada p {
+    margin: 0;
+    max-width: 60ch;
+}

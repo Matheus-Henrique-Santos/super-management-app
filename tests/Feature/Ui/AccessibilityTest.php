@@ -148,3 +148,11 @@ it('asks before destructive team actions without putting names in scripts', func
         ->assertSee('<label for="token-name">Nome do token</label>', escape: false)
         ->assertSee('<label for="token-expiry">Validade</label>', escape: false);
 });
+
+it('has the notice in Portuguese for a session that expired while the page was open', function () {
+    $this->actingAs($this->owner)->get(route('purchase-orders.index'))
+        ->assertOk()
+        ->assertSee('<div id="session-expired" class="sessao-expirada" role="alert" hidden>', false)
+        ->assertSee('Esta página expirou.')
+        ->assertSee('js/session-expired.js');
+});
