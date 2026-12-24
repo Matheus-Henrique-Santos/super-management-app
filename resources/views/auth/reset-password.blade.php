@@ -10,25 +10,34 @@
 
     <div class="informacao-pagina">
         <div class="form-autenticacao">
-            <form action="{{ route('password.update') }}" method="post" novalidate>
-                @csrf
-                <input type="hidden" name="token" value="{{ $token }}">
+            @if ($expired)
+                {{-- Same answer for an expired link, a used one and an e-mail without an account. --}}
+                <div class="alerta-erro" role="alert">
+                    Este link não vale mais: ele vence em {{ config('auth.passwords.users.expire') }} minutos e só pode ser usado uma vez.
+                </div>
 
-                <label for="email">E-mail</label>
-                <input @invalid('email') id="email" name="email" type="email" value="{{ old('email', $email) }}" maxlength="255" class="borda-preta" autocomplete="username">
-                @error('email') <span class="erro-campo" id="{{ \App\Support\FieldError::id('email') }}">{{ $message }}</span> @enderror
+                <p><a class="botao" href="{{ route('password.request', array_filter(['email' => $email])) }}">Pedir outro link</a></p>
+            @else
+                <form action="{{ route('password.update') }}" method="post" novalidate>
+                    @csrf
+                    <input type="hidden" name="token" value="{{ $token }}">
 
-                <label for="password">Nova senha</label>
-                <input @invalid('password') id="password" name="password" type="password" placeholder="Mínimo de 8 caracteres" class="borda-preta" autocomplete="new-password">
-                @error('password') <span class="erro-campo" id="{{ \App\Support\FieldError::id('password') }}">{{ $message }}</span> @enderror
+                    <label for="email">E-mail</label>
+                    <input @invalid('email') id="email" name="email" type="email" value="{{ old('email', $email) }}" maxlength="255" class="borda-preta" autocomplete="username">
+                    @error('email') <span class="erro-campo" id="{{ \App\Support\FieldError::id('email') }}">{{ $message }}</span> @enderror
 
-                <label for="password_confirmation">Confirme a nova senha</label>
-                <input id="password_confirmation" name="password_confirmation" type="password" class="borda-preta" autocomplete="new-password">
+                    <label for="password">Nova senha</label>
+                    <input @invalid('password') id="password" name="password" type="password" placeholder="Mínimo de 8 caracteres" class="borda-preta" autocomplete="new-password">
+                    @error('password') <span class="erro-campo" id="{{ \App\Support\FieldError::id('password') }}">{{ $message }}</span> @enderror
 
-                <button type="submit" class="borda-preta">SALVAR NOVA SENHA</button>
-            </form>
+                    <label for="password_confirmation">Confirme a nova senha</label>
+                    <input id="password_confirmation" name="password_confirmation" type="password" class="borda-preta" autocomplete="new-password">
 
-            <p>O link não funciona? <a href="{{ route('password.request') }}">Pedir outro</a></p>
+                    <button type="submit" class="borda-preta">SALVAR NOVA SENHA</button>
+                </form>
+
+                <p>O link não funciona? <a href="{{ route('password.request', array_filter(['email' => $email])) }}">Pedir outro</a></p>
+            @endif
         </div>
     </div>
 </div>

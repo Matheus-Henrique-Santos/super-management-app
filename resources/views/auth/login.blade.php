@@ -18,11 +18,11 @@
                 @csrf
 
                 <label for="login">E-mail ou usuário</label>
-                <input @invalid('login') id="login" name="login" type="text" placeholder="E-mail ou usuário" value="{{ old('login') }}" class="borda-preta" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+                <input @invalid('login') id="login" name="login" type="text" placeholder="E-mail ou usuário" value="{{ old('login') }}" class="borda-preta" autocomplete="username" autocapitalize="none" spellcheck="false" @if (old('login') === null || $errors->has('login')) autofocus @endif>
                 @error('login') <span class="erro-campo" id="{{ \App\Support\FieldError::id('login') }}">{{ $message }}</span> @enderror
 
                 <label for="password">Senha</label>
-                <input @invalid('password') id="password" name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="current-password">
+                <input @invalid('password') id="password" name="password" type="password" placeholder="Senha" class="borda-preta" autocomplete="current-password" @if (old('login') !== null && ! $errors->has('login')) autofocus @endif>
                 @error('password') <span class="erro-campo" id="{{ \App\Support\FieldError::id('password') }}">{{ $message }}</span> @enderror
 
                 <label class="lembrar">
