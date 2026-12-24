@@ -6,6 +6,7 @@ use App\Actions\Account\ChangePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Models\User;
+use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,8 +72,14 @@ class ResetPasswordController extends Controller
             return false;
         }
 
-        $user = Password::broker()->getUser(['email' => $email]);
+        $broker = Password::broker();
 
-        return $user !== null && Password::broker()->tokenExists($user, $token);
+        if (! $broker instanceof PasswordBroker) {
+            return true; // Unknown broker: the POST still checks the link.
+        }
+
+        $user = $broker->getUser(['email' => $email]);
+
+        return $user !== null && $broker->tokenExists($user, $token);
     }
 }
