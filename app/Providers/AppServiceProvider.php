@@ -93,7 +93,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(self::LOGIN_ATTEMPTS_PER_IP)->by((string) $request->ip()));
 
         // Asking for links sends e-mail; using them tries tokens.
-        RateLimiter::for('password-email', fn (Request $request) => Limit::perMinute(5)->by((string) $request->ip()));
+        // Per IP and per e-mail typed (hashed; known or not, the same limit and the same 429),
+        // so many addresses cannot flood one inbox either.
+        RateLimiter::for('password-email', fn (Request $request) => [
+            Limit::perMinute(5)->by((string) $request->ip()),
+            Limit::perHour(5)->by('email:'.hash('sha256', mb_strtolower(trim((string) $request->input('email'))))),
+        ]);
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
 
         // Opening the link checks the token (a hash), so it is not left open to guessing either.

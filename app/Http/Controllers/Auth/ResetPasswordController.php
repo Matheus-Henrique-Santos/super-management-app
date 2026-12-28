@@ -10,8 +10,13 @@ use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ResetPasswordController extends Controller
@@ -66,20 +71,40 @@ class ResetPasswordController extends Controller
             ->with('status', 'Senha alterada. Entre com a nova senha.');
     }
 
+    /**
+     * Does the same work in every case: the account and the pending link are always looked
+     * up, and one hash is always checked (a decoy when there is no link), so the time of the
+     * answer does not tell whether the e-mail has an account or a link waiting.
+     */
     private function linkWorks(string $email, string $token): bool
     {
-        if ($email === '' || $token === '') {
-            return false;
-        }
-
         $broker = Password::broker();
 
         if (! $broker instanceof PasswordBroker) {
             return true; // Unknown broker: the POST still checks the link.
         }
 
+        $settings = (array) config('auth.passwords.'.config('auth.defaults.passwords'));
         $user = $broker->getUser(['email' => $email]);
+        $link = DB::table((string) ($settings['table'] ?? 'password_reset_tokens'))
+            ->where('email', $user?->getEmailForPasswordReset() ?? $email)
+            ->first();
+        $stored = $link?->token;
+        $matches = Hash::check($token, is_string($stored) ? $stored : self::decoyHash());
 
-        return $user !== null && $broker->tokenExists($user, $token);
+        if ($user === null || $link === null || $email === '' || $token === '' || ! $matches) {
+            return false;
+        }
+
+        return Carbon::parse($link->created_at)->addMinutes((int) ($settings['expire'] ?? 60))->isFuture();
+    }
+
+    /** A hash of nothing anyone has, made once with the cost the real links use. */
+    private static function decoyHash(): string
+    {
+        return (string) Cache::rememberForever(
+            'password-reset-decoy:'.config('hashing.driver').':'.config('hashing.bcrypt.rounds'),
+            fn (): string => (string) Hash::make(Str::random(64)),
+        );
     }
 }
