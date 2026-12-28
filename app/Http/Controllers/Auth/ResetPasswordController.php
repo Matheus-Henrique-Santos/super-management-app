@@ -39,9 +39,17 @@ class ResetPasswordController extends Controller
 
     public function update(ResetPasswordRequest $request, ChangePassword $changePassword): RedirectResponse
     {
+        $form = $request->safe()->only(['email', 'password', 'token']);
+
+        // The same check as the page, so a wrong token costs one hash with or without an account
+        // (the broker alone skips the hash when there is no account or no link).
+        $status = $this->linkWorks((string) $form['email'], (string) $form['token'])
+            ? null
+            : Password::INVALID_TOKEN;
+
         $email = '';
-        $status = Password::reset(
-            $request->safe()->only(['email', 'password', 'token']),
+        $status ??= Password::reset(
+            $form,
             function (User $user, string $password) use ($changePassword, &$email): void {
                 $changePassword->handle($user, $password);
                 $email = $user->email;
@@ -85,12 +93,22 @@ class ResetPasswordController extends Controller
         }
 
         $settings = (array) config('auth.passwords.'.config('auth.defaults.passwords'));
+
+        if (($settings['driver'] ?? 'database') !== 'database') {
+            $user = $broker->getUser(['email' => $email]);
+
+            return $user !== null && $token !== '' && $broker->tokenExists($user, $token);
+        }
+
+        // Read before the lookups, so the cache read happens in every case too.
+        $decoy = self::decoyHash();
         $user = $broker->getUser(['email' => $email]);
-        $link = DB::table((string) ($settings['table'] ?? 'password_reset_tokens'))
+        $link = DB::connection(isset($settings['connection']) ? (string) $settings['connection'] : null)
+            ->table((string) ($settings['table'] ?? 'password_reset_tokens'))
             ->where('email', $user?->getEmailForPasswordReset() ?? $email)
             ->first();
         $stored = $link?->token;
-        $matches = Hash::check($token, is_string($stored) ? $stored : self::decoyHash());
+        $matches = Hash::check($token, is_string($stored) ? $stored : $decoy);
 
         if ($user === null || $link === null || $email === '' || $token === '' || ! $matches) {
             return false;

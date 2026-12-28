@@ -93,12 +93,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(self::LOGIN_ATTEMPTS_PER_IP)->by((string) $request->ip()));
 
         // Asking for links sends e-mail; using them tries tokens.
-        // Per IP and per e-mail typed (hashed; known or not, the same limit and the same 429),
-        // so many addresses cannot flood one inbox either.
-        RateLimiter::for('password-email', fn (Request $request) => [
-            Limit::perMinute(5)->by((string) $request->ip()),
-            Limit::perHour(5)->by('email:'.hash('sha256', mb_strtolower(trim((string) $request->input('email'))))),
-        ]);
+        // Per IP and per e-mail typed (keyed by an HMAC; known or not, the same limit and the same
+        // 429), so many addresses cannot flood one inbox. A short window: whoever spams someone's
+        // e-mail blocks that person's own request for at most 10 minutes.
+        RateLimiter::for('password-email', function (Request $request): array {
+            $email = $request->input('email');
+            $email = is_string($email) ? mb_strtolower(trim($email)) : '';
+
+            return [
+                Limit::perMinute(5)->by((string) $request->ip()),
+                Limit::perMinutes(10, 3)->by('email:'.hash_hmac('sha256', $email, (string) config('app.key'))),
+            ];
+        });
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
 
         // Opening the link checks the token (a hash), so it is not left open to guessing either.
