@@ -8,6 +8,7 @@ use App\Notifications\ResetPasswordLink;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -65,7 +66,8 @@ it('e-mails the link only to who has an account, once a minute, encrypted in the
     $this->post(route('password.email'), ['email' => 'ana@example.com']);
     Notification::assertSentToTimes($this->user, ResetPasswordLink::class, 1);
 
-    expect(new ResetPasswordLink('segredo'))->toBeInstanceOf(ShouldBeEncrypted::class);
+    expect(new ResetPasswordLink('segredo'))->toBeInstanceOf(ShouldBeEncrypted::class)
+        ->and(new SendPasswordResetLink('ninguem@example.com'))->toBeInstanceOf(ShouldBeEncrypted::class);
 });
 
 it('writes the whole e-mail in Portuguese', function () {
@@ -100,6 +102,27 @@ it('limits the requests for links per IP', function () {
         ->assertSee('Aguarde um minuto e tente de novo.')
         ->assertDontSee('Too Many Requests');
     $this->get(route('password.request'))->assertOk();
+});
+
+it('limits the requests for links per e-mail from any IP, the same for an e-mail without an account', function (string $email) {
+    foreach (range(1, 3) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+            ->post(route('password.email'), ['email' => $email])->assertRedirect(route('password.request'));
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
+        ->post(route('password.email'), ['email' => ' '.strtoupper($email)])
+        ->assertTooManyRequests()
+        ->assertSee('Muitas tentativas seguidas');
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
+        ->post(route('password.email'), ['email' => 'outra@example.com'])->assertRedirect(route('password.request'));
+
+    $this->travel(11)->minutes();
+    $this->post(route('password.email'), ['email' => $email])->assertRedirect(route('password.request'));
+})->with(['ana@example.com', 'ninguem@example.com']);
+
+it('refuses an e-mail sent as a list with a validation error, not a crash', function () {
+    $this->post(route('password.email'), ['email' => ['x@example.com']])->assertSessionHasErrors('email');
 });
 
 it('creates a new password from the link, which works once', function () {
@@ -150,6 +173,36 @@ it('says a link that no longer works when the page opens, before the new passwor
         ->assertSee(route('password.request', array_filter(['email' => $email])), escape: false)
         ->assertDontSee('SALVAR NOVA SENHA');
 })->with(['expired', 'used', 'unknown e-mail', 'no e-mail', 'other token']);
+
+it('does the same work when a link opens or is used, with or without an account or a pending link', function () {
+    $hasher = app('hash');
+    $this->get(route('password.reset', ['token' => 'aquecer', 'email' => 'x@example.com'])); // caches the decoy
+    $work = [];
+
+    foreach (['unknown e-mail', 'account without a link', 'pending link', 'wrong token'] as $case) {
+        Hash::swap($hasher);
+        DB::table('password_reset_tokens')->delete();
+        $email = $case === 'unknown e-mail' ? 'ninguem@example.com' : 'ana@example.com';
+        $token = in_array($case, ['pending link', 'wrong token'], true) ? Password::createToken($this->user) : '';
+        $token = $case === 'wrong token' || $token === '' ? str_repeat('b', 64) : $token;
+        Hash::spy();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $this->get(route('password.reset', ['token' => $token, 'email' => $email]))->assertOk();
+        $this->post(route('password.update'), newPasswordForm(['token' => str_repeat('c', 64), 'email' => $email]))
+            ->assertSessionHasErrors(['email' => 'Este link não vale mais. Peça um novo em "Esqueci minha senha".']);
+
+        Hash::shouldHaveReceived('check')->twice();
+        Hash::shouldNotHaveReceived('make');
+        $work[$case] = count(DB::getQueryLog());
+        DB::disableQueryLog();
+    }
+
+    Hash::swap($hasher);
+    expect(array_unique($work))->toHaveCount(1)
+        ->and($work['unknown e-mail'])->toBeGreaterThan(0);
+});
 
 it('opens the form of a working link, whatever the case of the e-mail in the URL', function () {
     $this->get(route('password.reset', ['token' => Password::createToken($this->user), 'email' => ' ANA@Example.com ']))
