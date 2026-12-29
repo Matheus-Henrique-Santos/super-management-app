@@ -21,10 +21,8 @@ class PasswordController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        // Only owners hold tokens (they die with the role); expired ones no longer open anything.
-        $activeApiTokens = $user->role->canManageTeam()
-            ? $user->tokens()->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count()
-            : 0;
+        // Only owners hold tokens (they die with the role).
+        $activeApiTokens = $user->role->canManageTeam() ? $user->activeApiTokens()->count() : 0;
 
         return view('auth.change-password', ['activeApiTokens' => $activeApiTokens]);
     }

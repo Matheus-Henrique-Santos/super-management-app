@@ -345,23 +345,61 @@ it('offers the box only to who has API tokens that still open something', functi
 
     $this->actingAs($owner)->get(route('account.password.edit'))->assertOk()->assertDontSee('Revogar também');
     $this->actingAs($this->user)->get(route('account.password.edit'))->assertOk()->assertDontSee('Revogar também');
+    $this->actingAs(User::factory()->manager()->create(['tenant_id' => $owner->tenant_id]))
+        ->get(route('account.password.edit'))->assertOk()->assertDontSee('Revogar também');
 
     $owner->createToken('ERP');
     $this->actingAs($owner)->get(route('account.password.edit'))->assertSee('Revogar também o meu token de API');
 });
 
+it('counts only the tokens that still worked, and removes the expired ones too', function () {
+    $owner = User::factory()->owner()->create();
+    $owner->createToken('ERP');
+    $owner->createToken('Vencido', ['products:read'], now()->subDay());
+
+    $this->actingAs($owner)->put(route('account.password.update'), newPasswordForm(['current_password' => 'password', 'revoke_api_tokens' => '1']))
+        ->assertSessionHas('status', fn (string $status) => str_contains($status, 'O token de API foi revogado.'));
+
+    expect($owner->tokens()->count())->toBe(0);
+    Notification::assertSentTo($owner, PasswordChanged::class, fn (PasswordChanged $mail) => $mail->revokedApiTokens === 1);
+});
+
+it('says the tokens go on when the box is ticked by who has none', function () {
+    $owner = User::factory()->owner()->create();
+
+    $this->actingAs($owner)->put(route('account.password.update'), newPasswordForm(['current_password' => 'password', 'revoke_api_tokens' => '1']))
+        ->assertSessionHas('status', fn (string $status) => ! str_contains($status, 'revogado'));
+
+    Notification::assertSentTo($owner, PasswordChanged::class, fn (PasswordChanged $mail) => $mail->revokedApiTokens === 0
+        && str_contains((string) $mail->toMail($owner)->render(), 'Os tokens de API da empresa continuam valendo'));
+});
+
+it('refuses a box value that is not yes or no, changing nothing', function () {
+    $owner = User::factory()->owner()->create();
+    $owner->createToken('ERP');
+
+    $this->actingAs($owner)->put(route('account.password.update'), newPasswordForm(['current_password' => 'password', 'revoke_api_tokens' => ['1']]))
+        ->assertSessionHasErrors('revoke_api_tokens');
+
+    expect($owner->tokens()->count())->toBe(1)
+        ->and(Hash::check('password', $owner->fresh()->password))->toBeTrue();
+});
+
 it('revokes the API tokens from the reset link too, and keeps them without the box', function (bool $ticked) {
     $owner = User::factory()->owner()->create(['email' => 'dono@example.com']);
     $owner->createToken('ERP');
+    $owner->createToken('Vencido', ['products:read'], now()->subDay());
     $this->post(route('password.email'), ['email' => 'dono@example.com']);
     $token = resetTokenFor($owner);
 
+    // The page is the same for any link: nothing about the account or its tokens.
     $this->get(route('password.reset', ['token' => $token, 'email' => 'dono@example.com']))
-        ->assertOk()->assertSee('Revogar também os tokens de API que eu emiti');
+        ->assertOk()->assertSee('Revogar também os tokens de API que eu emiti')
+        ->assertDontSee('2 tokens')->assertDontSee('o meu token');
     $this->post(route('password.update'), newPasswordForm(['token' => $token, 'email' => 'dono@example.com'] + ($ticked ? ['revoke_api_tokens' => '1'] : [])))
         ->assertRedirect(route('login'));
 
-    expect($owner->tokens()->count())->toBe($ticked ? 0 : 1);
+    expect($owner->tokens()->count())->toBe($ticked ? 0 : 2);
     Notification::assertSentTo($owner, PasswordChanged::class, function (PasswordChanged $mail) use ($owner, $ticked): bool {
         $body = (string) $mail->toMail($owner)->render();
 

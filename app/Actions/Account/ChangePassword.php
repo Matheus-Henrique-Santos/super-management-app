@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 final class ChangePassword
 {
     /**
-     * @return int how many API tokens were revoked
+     * @return int how many API tokens that still worked were revoked (expired ones go too, uncounted)
      */
     public function handle(User $user, string $password, bool $revokeApiTokens = false): int
     {
@@ -30,7 +30,14 @@ final class ChangePassword
             $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
             Password::deleteToken($user);
 
-            return $revokeApiTokens ? $user->tokens()->delete() : 0;
+            if (! $revokeApiTokens) {
+                return 0;
+            }
+
+            $active = $user->activeApiTokens()->lockForUpdate()->count();
+            $user->tokens()->delete();
+
+            return $active;
         });
 
         $user->notify(new PasswordChanged(revokedApiTokens: $revoked));
