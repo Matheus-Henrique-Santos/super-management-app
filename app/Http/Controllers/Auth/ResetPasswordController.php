@@ -48,10 +48,11 @@ class ResetPasswordController extends Controller
             : Password::INVALID_TOKEN;
 
         $email = '';
+        $revokeApiTokens = $request->boolean('revoke_api_tokens');
         $status ??= Password::reset(
             $form,
-            function (User $user, string $password) use ($changePassword, &$email): void {
-                $changePassword->handle($user, $password);
+            function (User $user, string $password) use ($changePassword, $revokeApiTokens, &$email): void {
+                $changePassword->handle($user, $password, $revokeApiTokens);
                 $email = $user->email;
             },
         );

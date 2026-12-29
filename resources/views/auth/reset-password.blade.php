@@ -33,6 +33,12 @@
                     <label for="password_confirmation">Confirme a nova senha</label>
                     <input id="password_confirmation" name="password_confirmation" type="password" class="borda-preta" autocomplete="new-password">
 
+                    {{-- Shown to everyone: the page does not know, and must not tell, whose link this is. --}}
+                    <label class="lembrar">
+                        <input name="revoke_api_tokens" type="checkbox" value="1" @checked(old('revoke_api_tokens'))>
+                        Revogar também os tokens de API que eu emiti (só para donos da empresa; as integrações que os usam param)
+                    </label>
+
                     <button type="submit" class="borda-preta">SALVAR NOVA SENHA</button>
                 </form>
 

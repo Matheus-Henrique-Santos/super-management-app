@@ -21,6 +21,7 @@ class ResetPasswordRequest extends FormRequest
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
+            'revoke_api_tokens' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -29,7 +30,7 @@ class ResetPasswordRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['email' => 'e-mail', 'password' => 'nova senha'];
+        return ['email' => 'e-mail', 'password' => 'nova senha', 'revoke_api_tokens' => 'revogar os tokens de API'];
     }
 
     protected function prepareForValidation(): void
