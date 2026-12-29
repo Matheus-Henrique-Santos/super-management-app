@@ -135,8 +135,13 @@ test('dev login, CRUDs, purchase flow and stock', video('cadastros-compra-e-esto
     // While it is only a draft, the dashboard reminds that nobody sent it.
     const orderUrl = page.url();
     await page.goto('/painel');
-    await expect(page.getByText(/rascunho/i).first()).toBeVisible();
+    const drafts = page.locator('[data-draft-notice]');
+    await expect(drafts).toContainText(/em rascunho ainda não (foi enviado|foram enviados) ao fornecedor/);
     await shot(page, '09b-painel-rascunho');
+    await drafts.getByRole('link', { name: 'Ver rascunhos' }).click();
+    await expect(page).toHaveURL(/situacao=draft/);
+    // The draft just created is in the filtered list.
+    await expect(page.locator(`a[href$="${new URL(orderUrl).pathname}"]`)).toBeVisible();
     await page.goto(orderUrl);
 
     await page.getByRole('button', { name: 'Enviar ao fornecedor' }).click();
