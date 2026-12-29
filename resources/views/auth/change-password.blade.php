@@ -33,6 +33,14 @@
                 <label for="password_confirmation">Confirme a nova senha</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" class="borda-preta" autocomplete="new-password">
 
+                @if ($activeApiTokens > 0)
+                    <label class="lembrar">
+                        <input @invalid('revoke_api_tokens') name="revoke_api_tokens" type="checkbox" value="1" @checked(old('revoke_api_tokens'))>
+                        {{ $activeApiTokens === 1 ? 'Revogar também o meu token de API (a integração que o usa para)' : "Revogar também os meus {$activeApiTokens} tokens de API (as integrações que os usam param)" }}
+                    </label>
+                    @error('revoke_api_tokens') <span class="erro-campo" id="{{ \App\Support\FieldError::id('revoke_api_tokens') }}">{{ $message }}</span> @enderror
+                @endif
+
                 <button type="submit" class="borda-preta">TROCAR SENHA</button>
             </form>
 

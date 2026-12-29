@@ -20,6 +20,7 @@ class ChangePasswordRequest extends FormRequest
         return [
             'current_password' => ['required', 'string', 'current_password:web'],
             'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password'],
+            'revoke_api_tokens' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -28,6 +29,6 @@ class ChangePasswordRequest extends FormRequest
      */
     public function attributes(): array
     {
-        return ['current_password' => 'senha atual', 'password' => 'nova senha'];
+        return ['current_password' => 'senha atual', 'password' => 'nova senha', 'revoke_api_tokens' => 'revogar os tokens de API'];
     }
 }

@@ -9,10 +9,12 @@ use App\Tenancy\Exceptions\TenancyViolation;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use Laravel\Sanctum\PersonalAccessToken;
 use SensitiveParameter;
 
 /**
@@ -77,6 +79,17 @@ class User extends Authenticatable
     public function auditLabel(): string
     {
         return "{$this->name} <{$this->email}>";
+    }
+
+    /**
+     * Tokens that still open the API: expired ones stay in the table (nothing prunes them)
+     * but no integration depends on them.
+     *
+     * @return MorphMany<PersonalAccessToken, $this>
+     */
+    public function activeApiTokens(): MorphMany
+    {
+        return $this->tokens()->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
     /**
