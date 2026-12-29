@@ -34,7 +34,9 @@ final class ChangePassword
                 return 0;
             }
 
-            $active = $user->activeApiTokens()->lockForUpdate()->count();
+            // Deleting the working ones first gives their exact number (a count FOR UPDATE is
+            // refused by PostgreSQL); the expired ones go after, uncounted.
+            $active = $user->activeApiTokens()->delete();
             $user->tokens()->delete();
 
             return $active;

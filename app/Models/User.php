@@ -82,9 +82,6 @@ class User extends Authenticatable
     }
 
     /**
-     * @return BelongsTo<Tenant, $this>
-     */
-    /**
      * Tokens that still open the API: expired ones stay in the table (nothing prunes them)
      * but no integration depends on them.
      *
@@ -95,6 +92,9 @@ class User extends Authenticatable
         return $this->tokens()->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()));
     }
 
+    /**
+     * @return BelongsTo<Tenant, $this>
+     */
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
