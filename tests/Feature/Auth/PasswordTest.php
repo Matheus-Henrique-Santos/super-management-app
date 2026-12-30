@@ -92,6 +92,7 @@ it('writes the whole e-mail in Portuguese', function () {
 });
 
 it('limits the requests for links per IP', function () {
+    $this->freezeTime();
     foreach (range(1, 5) as $i) {
         $this->post(route('password.email'), ['email' => "pessoa{$i}@example.com"])->assertRedirect();
     }
@@ -99,12 +100,14 @@ it('limits the requests for links per IP', function () {
     $this->post(route('password.email'), ['email' => 'pessoa6@example.com'])
         ->assertTooManyRequests()
         ->assertSee('Muitas tentativas seguidas')
-        ->assertSee('Aguarde um minuto e tente de novo.')
+        ->assertHeader('Retry-After', '60')
+        ->assertSee('Espere um minuto e tente de novo.')
         ->assertDontSee('Too Many Requests');
     $this->get(route('password.request'))->assertOk();
 });
 
 it('limits the requests for links per e-mail from any IP, the same for an e-mail without an account', function (string $email) {
+    $this->freezeTime();
     foreach (range(1, 3) as $i) {
         $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
             ->post(route('password.email'), ['email' => $email])->assertRedirect(route('password.request'));
@@ -113,13 +116,32 @@ it('limits the requests for links per e-mail from any IP, the same for an e-mail
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
         ->post(route('password.email'), ['email' => ' '.strtoupper($email)])
         ->assertTooManyRequests()
-        ->assertSee('Muitas tentativas seguidas');
+        ->assertHeader('Retry-After', '600')
+        ->assertSee('Muitas tentativas seguidas')
+        ->assertSee('Espere 10 minutos e tente de novo.')
+        ->assertDontSee('Espere um minuto');
     $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])
         ->post(route('password.email'), ['email' => 'outra@example.com'])->assertRedirect(route('password.request'));
 
     $this->travel(11)->minutes();
     $this->post(route('password.email'), ['email' => $email])->assertRedirect(route('password.request'));
 })->with(['ana@example.com', 'ninguem@example.com']);
+
+it('tells the time left, not the full window, when the limit is hit again later', function () {
+    $this->freezeTime();
+    foreach (range(1, 3) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.1.{$i}"])
+            ->post(route('password.email'), ['email' => 'ana@example.com'])->assertRedirect();
+    }
+
+    $this->travel(7)->minutes();
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.9'])
+        ->post(route('password.email'), ['email' => 'ana@example.com'])
+        ->assertTooManyRequests()
+        ->assertHeader('Retry-After', '180')
+        ->assertSee('Espere 3 minutos e tente de novo.');
+});
 
 it('refuses an e-mail sent as a list with a validation error, not a crash', function () {
     $this->post(route('password.email'), ['email' => ['x@example.com']])->assertSessionHasErrors('email');
